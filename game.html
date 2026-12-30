@@ -91,7 +91,8 @@
   .project-lock-note{font-size:12.5px; color:var(--muted); font-style:italic;}
   .project-lock-note a{color:var(--accent2); font-weight:700;}
   .paywall{max-width:640px;}
-  .tier-grid{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:22px;}
+  .tier-grid{display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; margin-bottom:22px;}
+  @media (max-width:720px){ .tier-grid{grid-template-columns:1fr 1fr;} }
   @media (max-width:520px){ .tier-grid{grid-template-columns:1fr;} }
   .tier-card{background:var(--panel2); border:1px solid var(--border); border-radius:12px; padding:16px;}
   .tier-card.featured{border-color:var(--accent2);}
@@ -871,8 +872,9 @@ function masteryDotsHTML(idx){
 
 // ---- License gating ----
 let licenseTier = loadJSON('courseGameLicense', null); // null | 'quiz' | 'full'
-const GUMROAD_QUIZ_URL = "https://abhinl.gumroad.com/l/xubgmz";
-const GUMROAD_FULL_URL = "https://abhinl.gumroad.com/l/qettma";
+const GUMROAD_QUIZ_URL = "https://abhinl.gumroad.com/l/rgipzc";
+const GUMROAD_FULL_URL = "https://abhinl.gumroad.com/l/aixlku";
+const GUMROAD_TUTOR_URL = "https://abhinl.gumroad.com/l/dlsdum";
 
 function renderPaywall(errorMsg){
   current = null;
@@ -884,15 +886,21 @@ function renderPaywall(errorMsg){
     <div class="tier-grid">
       <div class="tier-card">
         <div class="tier-name">Quiz Only</div>
-        <div class="tier-price">$50 one-time</div>
+        <div class="tier-price">$50 / year</div>
         <div class="tier-desc">All 31 levels, every arc. No hands-on project blocks.</div>
         <a class="tier-buy" href="${GUMROAD_QUIZ_URL}" target="_blank" rel="noopener">Buy Quiz Only</a>
       </div>
       <div class="tier-card featured">
         <div class="tier-name">Full Course</div>
-        <div class="tier-price">$100 one-time</div>
+        <div class="tier-price">$100 / year</div>
         <div class="tier-desc">All 31 levels + all 10 project blocks — build a real support-ticket agent end to end.</div>
         <a class="tier-buy" href="${GUMROAD_FULL_URL}" target="_blank" rel="noopener">Buy Full Course</a>
+      </div>
+      <div class="tier-card">
+        <div class="tier-name">+ AI Tutor Mode</div>
+        <div class="tier-price">$50 / year</div>
+        <div class="tier-desc">Add-on for Full Course members — a Socratic AI tutor that quizzes you level by level.</div>
+        <a class="tier-buy" href="${GUMROAD_TUTOR_URL}" target="_blank" rel="noopener">Add Tutor Mode</a>
       </div>
     </div>
     <div class="license-form">

@@ -3,9 +3,18 @@
 // tier, if any, it belongs to. Keeps the Gumroad product IDs server-side
 // so nothing meaningful is exposed to the browser.
 //
+// Quiz Only and Full Course are now annual Gumroad Memberships rather than
+// one-time purchases, so a license key can lapse (payment failed, member
+// cancelled, membership ended) without Gumroad ever disabling the key
+// itself. checkProduct() treats any of those fields as invalid.
+//
 // Required environment variables (set these in the Vercel project settings):
 //   GUMROAD_PRODUCT_ID_QUIZ  - the "Quiz Only" product's permalink or product_id
 //   GUMROAD_PRODUCT_ID_FULL  - the "Full Course" product's permalink or product_id
+//   GUMROAD_PRODUCT_ID_TUTOR - the "AI Tutor Mode" add-on product's permalink or
+//                              product_id (optional for now - Tutor Mode's own
+//                              backend isn't built yet, but this lets the key
+//                              be checked once it is)
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -42,7 +51,14 @@ export default async function handler(req, res) {
         })
       });
       const data = await resp.json();
-      return !!data.success;
+      if (!data.success) return false;
+      const purchase = data.purchase || {};
+      // A Membership's license key stays enabled on Gumroad's side even
+      // after it lapses - these fields are the actual source of truth.
+      const lapsed = purchase.subscription_cancelled_at
+        || purchase.subscription_ended_at
+        || purchase.subscription_failed_at;
+      return !lapsed;
     } catch (e) {
       return false;
     }

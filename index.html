@@ -70,8 +70,10 @@
   .opt-login a{background:var(--panel2); color:var(--text); border:1px solid var(--accent);}
   .opt-signup button{background:var(--accent); color:#06150f;}
 
-  .tier-grid{display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:40px;}
+  .tier-grid{display:grid; grid-template-columns:1fr 1fr 1fr; gap:16px; margin-bottom:40px;}
+  @media (max-width:860px){ .tier-grid{grid-template-columns:1fr 1fr;} }
   @media (max-width:600px){ .tier-grid{grid-template-columns:1fr;} }
+  .tier-card.addon{border-style:dashed;}
   .tier-card{background:var(--panel2); border:1px solid var(--border); border-radius:14px; padding:22px;}
   .tier-card.featured{border-color:var(--accent2); position:relative;}
   .tier-flag{position:absolute; top:-11px; right:16px; background:var(--accent2); color:#1c1600; font-size:10.5px; font-weight:800; padding:3px 10px; border-radius:20px; letter-spacing:.03em;}
@@ -246,7 +248,7 @@
       </div>
       <div class="start-opt opt-signup">
         <h3>New here?</h3>
-        <p>Sign up by picking a plan — a one-time payment, no subscription.</p>
+        <p>Sign up by picking a plan — billed annually.</p>
         <button onclick="showPricing()">Sign up</button>
       </div>
     </div>
@@ -254,11 +256,11 @@
 
   <div id="pricing">
     <h2>Pick your plan</h2>
-    <div class="section-sub">One-time payment. No subscription, ever.</div>
+    <div class="section-sub">Billed annually. Cancel anytime.</div>
     <div class="tier-grid">
       <div class="tier-card">
         <div class="tier-name">Quiz Only</div>
-        <div class="tier-price">$50 <span>one-time</span></div>
+        <div class="tier-price">$50 <span>/ year</span></div>
         <div class="tier-desc">
           <ul>
             <li>All 31 levels, every arc</li>
@@ -266,12 +268,12 @@
             <li>Progress saved in your browser</li>
           </ul>
         </div>
-        <a class="tier-buy" href="https://abhinl.gumroad.com/l/xubgmz" target="_blank" rel="noopener">Buy Quiz Only — $50</a>
+        <a class="tier-buy" href="https://abhinl.gumroad.com/l/rgipzc" target="_blank" rel="noopener">Buy Quiz Only — $50/yr</a>
       </div>
       <div class="tier-card featured">
         <div class="tier-flag">Best value</div>
         <div class="tier-name">Full Course</div>
-        <div class="tier-price">$100 <span>one-time</span></div>
+        <div class="tier-price">$100 <span>/ year</span></div>
         <div class="tier-desc">
           <ul>
             <li>Everything in Quiz Only</li>
@@ -279,7 +281,18 @@
             <li>Build a real support-ticket agent end to end, block by block</li>
           </ul>
         </div>
-        <a class="tier-buy" href="https://abhinl.gumroad.com/l/qettma" target="_blank" rel="noopener">Buy Full Course — $100</a>
+        <a class="tier-buy" href="https://abhinl.gumroad.com/l/aixlku" target="_blank" rel="noopener">Buy Full Course — $100/yr</a>
+      </div>
+      <div class="tier-card addon">
+        <div class="tier-name">+ AI Tutor Mode</div>
+        <div class="tier-price">$50 <span>/ year</span></div>
+        <div class="tier-desc">
+          <ul>
+            <li>A Socratic AI tutor that quizzes you level by level — no hints, just questions, until it sticks</li>
+            <li>Add-on for Full Course members</li>
+          </ul>
+        </div>
+        <a class="tier-buy" href="https://abhinl.gumroad.com/l/dlsdum" target="_blank" rel="noopener">Add AI Tutor Mode — $50/yr</a>
       </div>
     </div>
   </div>

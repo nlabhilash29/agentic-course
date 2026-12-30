@@ -1,15 +1,11 @@
 # From Zero to Agent — standalone site
 
-_Site is branded "From Zero to Agent." The Gumroad product titles below still
-say "AI Systems & Agents: The Game" since those weren't renamed — do that in
-Gumroad → your product → Settings if you want them to match._
-
 _Deployed via Vercel's Git integration — every push to `main` auto-deploys to the same production URL._
 
 A static landing page (`index.html`) + the game itself (`game.html`), gated behind
-a one-time Gumroad purchase, verified by a tiny serverless function
-(`api/verify-license.js`). No database, no subscriptions, no backend beyond
-that one function.
+annual Gumroad Membership subscriptions, verified by a tiny serverless function
+(`api/verify-license.js`). No database, no accounts system beyond that one
+function + Gumroad's own license-key API.
 
 ## What's here
 
@@ -17,28 +13,40 @@ that one function.
 - `game.html` — the actual game (31 levels, 10 project blocks), locked behind a
   license-key paywall until a visitor enters a valid Gumroad license key
 - `api/verify-license.js` — a Vercel serverless function that checks a license
-  key against both Gumroad products and tells the browser which tier it is
+  key against the Gumroad products and tells the browser which tier it is,
+  also checking whether the membership has lapsed
 - `package.json` — minimal, just needed so Vercel treats the API function as
   an ES module
 
 ## Step 1 — Gumroad products (already created)
 
-Both products are live in your Gumroad account (still **unpublished** until
-you connect a payout method — Settings → Payments — since that needs your own
-bank/tax details):
+Three products are live in your Gumroad account as **annual Memberships**
+(still **unpublished** until you connect a payout method — Settings →
+Payments — since that needs your own bank/tax details):
 
-- **AI Systems & Agents: The Game — Quiz Only** — $50
-  - Purchase URL: `https://abhinl.gumroad.com/l/xubgmz`
+- **From Zero to Agent — Quiz Only** — $50/year
+  - Purchase URL: `https://abhinl.gumroad.com/l/rgipzc`
   - Product ID (for Vercel env vars, never put this in public HTML):
-    `Ua1HjopWwI5Zx9zGIKTNPw==`
-- **AI Systems & Agents: The Game — Full Course** — $100
-  - Purchase URL: `https://abhinl.gumroad.com/l/qettma`
-  - Product ID: `b2EFskl23PSMfQE8SmNbGQ==`
+    `2gZdMZut1yaPGQG3ahRnmA==`
+- **From Zero to Agent — Full Course** — $100/year
+  - Purchase URL: `https://abhinl.gumroad.com/l/aixlku`
+  - Product ID: `hCgOdLejXYMR_-1WRZP-fw==`
+- **From Zero to Agent — AI Tutor Mode** (add-on, requires Full Course) — $50/year
+  - Purchase URL: `https://abhinl.gumroad.com/l/dlsdum`
+  - Product ID: `KCRAvz31DZlMyp47bbGeCQ==`
+  - Not wired into `verify-license.js` or the game yet — the Tutor Mode chat
+    feature itself (the actual backend that talks to the Claude API) hasn't
+    been built. This product exists so the pricing/checkout side is ready
+    ahead of that.
+- The two older one-time products (`xubgmz` Quiz Only, `qettma` Full Course)
+  are superseded by the annual ones above. They were never published (payout
+  method was never connected) and have 0 sales, so there's nothing to migrate
+  — just leave them unpublished/retired.
 
-Both have **"Generate a unique license key per sale"** enabled (via the
-License key content block). **Purchasing Power Parity is turned OFF**
-account-wide — pricing is a flat $50 / $100 everywhere, no location-based
-discount.
+All three have **"Generate a unique license key per sale"** enabled (via the
+License key content block) and **"Members will lose access when their
+memberships end"** turned on. **Purchasing Power Parity is turned OFF**
+account-wide — pricing is flat everywhere, no location-based discount.
 
 **Still to do yourself:** connect a payout method (Settings → Payments) so you
 can publish both products — this needs your bank account/tax details, which
@@ -63,9 +71,12 @@ no placeholders left to swap in.
 2. Import the repo into Vercel (vercel.com → New Project). No build command
    needed — it's a static site with one API route; Vercel auto-detects
    `api/verify-license.js` as a serverless function.
-3. In the Vercel project's **Settings → Environment Variables**, add:
-   - `GUMROAD_PRODUCT_ID_QUIZ` = `Ua1HjopWwI5Zx9zGIKTNPw==`
-   - `GUMROAD_PRODUCT_ID_FULL` = `b2EFskl23PSMfQE8SmNbGQ==`
+3. In the Vercel project's **Settings → Environment Variables**, set (or update,
+   if migrating from the old one-time products):
+   - `GUMROAD_PRODUCT_ID_QUIZ` = `2gZdMZut1yaPGQG3ahRnmA==`
+   - `GUMROAD_PRODUCT_ID_FULL` = `hCgOdLejXYMR_-1WRZP-fw==`
+   - `GUMROAD_PRODUCT_ID_TUTOR` = `KCRAvz31DZlMyp47bbGeCQ==` (not read by the
+     code yet, but fine to add now)
 4. Redeploy (Vercel does this automatically after you add env vars, or
    trigger a redeploy manually).
 5. Visit your Vercel URL — `index.html` is the pricing page, `/game.html` is
