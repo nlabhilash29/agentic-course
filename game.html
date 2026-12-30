@@ -42,6 +42,11 @@
   .lvl-num{font-size:10.5px; color:var(--muted); font-weight:700;}
   .lvl-title{font-size:12.8px; font-weight:600; margin-top:3px; line-height:1.3;}
   .lvl-check{position:absolute; top:8px; right:10px; color:var(--good); font-size:13px;}
+  .lvl-btn.needs-review{border-color:var(--accent2);}
+  .mastery-dots{display:flex; gap:3px; margin-top:6px;}
+  .mastery-dots span{width:6px; height:6px; border-radius:50%; background:var(--border); display:inline-block;}
+  .mastery-dots span.on{background:var(--accent2);}
+  .review-card{border-color:var(--accent2);}
   .card{background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:22px; margin-bottom:16px; box-shadow:0 8px 24px rgba(0,0,0,.25);}
   .scene-label{font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; margin-bottom:8px; font-weight:700;}
   .story p{line-height:1.6; font-size:14.8px; margin:0 0 10px;}
@@ -766,6 +771,104 @@ function saveJSON(key, val){
 let completed = loadJSON('courseGameProgress', []);
 let projectAnswers = loadJSON('courseGameProject', {});
 
+// ---- Mastery / spaced-review state ----
+// 0 unaware · 1 heard of it · 2 can follow along (needed a retry) ·
+// 3 can do with help (fresh, all-correct first pass) ·
+// 4 can do independently (passed one unannounced review) ·
+// 5 can teach it (passed a second unannounced review)
+let mastery = loadJSON('courseGameMastery', {});
+let reviewPasses = loadJSON('courseGameReviewPasses', {});
+let needsReview = loadJSON('courseGameNeedsReview', {});
+let currentLevelMissed = false;
+// Backfill mastery=3 for levels completed before this feature existed.
+(function backfillMastery(){
+  let changed = false;
+  completed.forEach(idx=>{ if(mastery[idx]===undefined){ mastery[idx]=3; changed=true; } });
+  if(changed) saveJSON('courseGameMastery', mastery);
+})();
+
+function pickReviewCandidate(excludeIdx){
+  const recent = completed.slice(-2); // don't re-quiz what was just learned
+  const pool = completed.filter(idx => idx!==excludeIdx && !recent.includes(idx) && (reviewPasses[idx]||0) < 2);
+  if(pool.length===0) return null;
+  return pool[Math.floor(Math.random()*pool.length)];
+}
+
+function gradeReview(reviewIdx, correct){
+  if(correct){
+    const newPasses = (reviewPasses[reviewIdx]||0) + 1;
+    reviewPasses[reviewIdx] = newPasses;
+    mastery[reviewIdx] = newPasses >= 2 ? 5 : 4;
+    delete needsReview[reviewIdx];
+  } else {
+    mastery[reviewIdx] = Math.max(1, (mastery[reviewIdx]||3) - 1);
+    needsReview[reviewIdx] = true;
+  }
+  saveJSON('courseGameMastery', mastery);
+  saveJSON('courseGameReviewPasses', reviewPasses);
+  saveJSON('courseGameNeedsReview', needsReview);
+}
+
+function maybeReview(afterFn){
+  if(completed.length > 0 && completed.length % 3 === 0){
+    const cand = pickReviewCandidate(current);
+    if(cand !== null){ renderReview(cand, afterFn); return; }
+  }
+  afterFn();
+}
+
+function renderReview(reviewIdx, afterFn){
+  current = null;
+  const lvl = LEVELS[reviewIdx];
+  const q = lvl.questions[Math.floor(Math.random()*lvl.questions.length)];
+  const app = document.getElementById('app');
+  let html = `<div class="card review-card">
+    <div class="scene-label">\u{1F501} Pop quiz — no warning</div>
+    <div style="font-size:13px;color:var(--muted);margin-bottom:10px;">From Level ${reviewIdx+1} · ${arcLabel(lvl.arc)} — ${lvl.title}. No theory recap this time — let's see what stuck.</div>
+    <div class="story">${q.prompt}</div>
+    <div class="choices" id="choices">`;
+  q.choices.forEach((c,ci)=>{
+    html += `<button class="choice" data-ci="${ci}"><span class="letter">${String.fromCharCode(65+ci)}</span>${c.text}</button>`;
+  });
+  html += `</div><div id="feedbackSlot"></div></div>`;
+  app.innerHTML = html;
+  document.querySelectorAll('#choices button').forEach(btn=>{
+    btn.addEventListener('click', ()=>onReviewChoose(reviewIdx, parseInt(btn.dataset.ci), q, afterFn));
+  });
+}
+
+function onReviewChoose(reviewIdx, ci, q, afterFn){
+  const chosen = q.choices[ci];
+  document.querySelectorAll('#choices button').forEach((btn,bi)=>{
+    btn.disabled = true;
+    if(bi===ci) btn.classList.add(chosen.correct ? 'correct':'wrong');
+    if(q.choices[bi].correct && bi!==ci) btn.classList.add('correct');
+  });
+  gradeReview(reviewIdx, chosen.correct);
+  const slot = document.getElementById('feedbackSlot');
+  let msg;
+  if(chosen.correct){
+    msg = mastery[reviewIdx]>=5
+      ? `Locked in — that's independent recall, twice over. Level ${reviewIdx+1} is at full mastery.`
+      : `Correct, unprompted. Level ${reviewIdx+1} moves to independent mastery.`;
+  } else {
+    msg = `Missed it without the theory in front of you — that's worth revisiting. Level ${reviewIdx+1} is marked for review.`;
+  }
+  slot.innerHTML = `<div class="feedback ${chosen.correct?'good':'bad'}">
+      <div class="verdict">${chosen.correct?'\u2705 Correct':'\u2717 Not quite'}</div>
+      <div>${msg}</div>
+    </div><div class="btn-row"><button class="next-btn" id="reviewContinueBtn">Continue →</button></div>`;
+  document.getElementById('reviewContinueBtn').addEventListener('click', afterFn);
+}
+
+function masteryDotsHTML(idx){
+  const m = mastery[idx] || 0;
+  let dots = '<div class="mastery-dots" title="Mastery '+m+'/5">';
+  for(let d=1; d<=5; d++){ dots += `<span class="${d<=m?'on':''}"></span>`; }
+  dots += '</div>';
+  return dots;
+}
+
 // ---- License gating ----
 let licenseTier = loadJSON('courseGameLicense', null); // null | 'quiz' | 'full'
 const GUMROAD_QUIZ_URL = "https://abhinl.gumroad.com/l/xubgmz";
@@ -903,9 +1006,11 @@ function renderHub(){
       html += `<div class="level-grid">`;
       levelIdxs.forEach(x=>{
         const isDone = completed.includes(x.i);
-        html += `<button class="lvl-btn ${isDone?'done':''}" data-i="${x.i}">
-          <div class="lvl-num">Level ${x.i+1}</div>
+        const flagged = !!needsReview[x.i];
+        html += `<button class="lvl-btn ${isDone?'done':''} ${flagged?'needs-review':''}" data-i="${x.i}">
+          <div class="lvl-num">Level ${x.i+1}${flagged?' · due for review':''}</div>
           <div class="lvl-title">${x.l.title}</div>
+          ${isDone?masteryDotsHTML(x.i):''}
           ${isDone?'<div class="lvl-check">\u2713</div>':''}
         </button>`;
       });
@@ -998,6 +1103,7 @@ function renderHub(){
 
 function renderLevelIntro(i){
   current = i;
+  currentLevelMissed = false;
   const lvl = LEVELS[i];
   const arcMeta = ARCS[lvl.arc];
   const app = document.getElementById('app');
@@ -1043,6 +1149,7 @@ function onChoose(i, qi, ci){
   const lvl = LEVELS[i];
   const q = lvl.questions[qi];
   const chosen = q.choices[ci];
+  if(!chosen.correct) currentLevelMissed = true;
   document.querySelectorAll('#choices button').forEach((btn,bi)=>{
     btn.disabled = true;
     if(bi === ci) btn.classList.add(chosen.correct ? 'correct':'wrong');
@@ -1060,7 +1167,12 @@ function onChoose(i, qi, ci){
   }
   inner += `</div><div class="btn-row">`;
   if(isLastQ){
-    if(!completed.includes(i)){ completed.push(i); saveJSON('courseGameProgress', completed); }
+    const firstTime = !completed.includes(i);
+    if(firstTime){ completed.push(i); saveJSON('courseGameProgress', completed); }
+    if(firstTime || mastery[i]===undefined){
+      mastery[i] = currentLevelMissed ? 2 : 3;
+      saveJSON('courseGameMastery', mastery);
+    }
     const hasNextLevel = i < LEVELS.length - 1;
     inner += `<button class="map-btn" id="mapBtn">Back to map</button>`;
     if(hasNextLevel){ inner += `<button class="next-btn" id="nextBtn">Next level →</button>`; }
@@ -1071,9 +1183,9 @@ function onChoose(i, qi, ci){
   slot.innerHTML = inner;
 
   if(isLastQ){
-    document.getElementById('mapBtn').addEventListener('click', renderHub);
+    document.getElementById('mapBtn').addEventListener('click', ()=>maybeReview(renderHub));
     const nextBtn = document.getElementById('nextBtn');
-    if(nextBtn){ nextBtn.addEventListener('click', ()=>renderLevelIntro(i+1)); }
+    if(nextBtn){ nextBtn.addEventListener('click', ()=>maybeReview(()=>renderLevelIntro(i+1))); }
   } else {
     document.getElementById('nextQBtn').addEventListener('click', ()=>renderQuestion(i, qi+1));
   }
