@@ -1,4 +1,8 @@
-# AI Systems & Agents: The Game — standalone site
+# From Zero to Agent — standalone site
+
+_Site is branded "From Zero to Agent." The Gumroad product titles below still
+say "AI Systems & Agents: The Game" since those weren't renamed — do that in
+Gumroad → your product → Settings if you want them to match._
 
 _Deployed via Vercel's Git integration — every push to `main` auto-deploys to the same production URL._
 
