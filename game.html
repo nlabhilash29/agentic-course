@@ -204,18 +204,60 @@ const PROJECT_BLOCKS = [
      {key:"oneSkill", label:"One reusable skill",
       explain:"Not every procedure needs to live in the base prompt forever. A skill is worth packaging on its own when it's a fixed, repeatable sequence that only applies to a specific situation \u2014 loaded in when needed, invisible the rest of the time.",
       prompt:"Name one specific, reusable procedure TicketPilot should have as a loaded skill (like a runbook), rather than something re-explained in every prompt. What does it cover?",
-      placeholder:"e.g. \u201cHandle a duplicate-charge dispute\u201d \u2014 a fixed procedure: verify the charge, check for a matching order, draft the refund request. Loaded only when a ticket matches this pattern."}
+      placeholder:"e.g. \u201cHandle a duplicate-charge dispute\u201d \u2014 a fixed procedure: verify the charge, check for a matching order, draft the refund request. Loaded only when a ticket matches this pattern."},
+     {key:"memoryDesign", label:"What memory actually stores",
+      explain:"\u201cGive it memory\u201d isn't a design \u2014 it's three separate decisions: what gets written down, what's pulled back out for a given ticket, and what happens once a stored fact goes stale. Skip any one of the three and \u201cmemory\u201d quietly becomes \u201cmore context.\u201d",
+      prompt:"Design TicketPilot's memory of a returning customer: what exactly gets stored, what's retrieved on a new ticket from them, and how do you handle a stored fact (like a shipping address) going stale?",
+      placeholder:"e.g. Store the last 3 ticket summaries and their resolutions, keyed by customer ID. Retrieve only the most recent one unless the new ticket references an old issue. Re-verify anything older than 30 days before using it."},
+     {key:"multiAgentCall", label:"Single agent, or a crew?",
+      explain:"Multi-agent systems earn their coordination overhead \u2014 handoffs, shared state, messaging \u2014 only when a single agent's job has genuinely split in two. Reaching for a crew before that point just adds failure modes for no benefit.",
+      prompt:"TicketPilot is one agent today. What specific change in its workload would justify splitting it into a crew (e.g. a separate triage agent handing off to a reply agent), and what coordination would that split need?",
+      placeholder:"e.g. If ticket volume mixes languages, a dedicated triage agent could route by language/urgency and hand off to specialist reply agents \u2014 needs a shared ticket-state object so context isn't lost on handoff."},
+     {key:"debugLoop", label:"Diagnosing a stuck loop",
+      explain:"Most agent bugs are really the reason \u2192 act \u2192 observe loop breaking at one specific point \u2014 usually the model not registering its own last observation. A repeating, near-identical action is the clearest symptom.",
+      prompt:"TicketPilot's trace shows it calling docs-search three times in a row with the same query, never changing its reply. Where in the loop is this breaking, and what's the fix?",
+      placeholder:"e.g. It's not using the observation \u2014 the search results aren't being read back into context before the next decision. Fix: surface the actual retrieved snippets in the next prompt, not just \u201csearch completed.\u201d"}
    ]},
   {arc:2, id:"block2", title:"Block 2 \u2014 Choose TicketPilot's training approach",
-   narrative:"TicketPilot starts on prompting alone. Once there's a backlog of tickets your best human agents resolved well, Arc 2's cheapest lever applies first: SFT on those real traces, teaching the model to imitate those patterns. If it still struggles on edge cases outside those examples, distillation from a stronger model helps next. Eventually, RL against a verifiable reward is the way to let it earn credit for solving tickets its own way, not just copying.",
-   explain:"An RL reward has to be something you can check automatically, from a real-world outcome \u2014 not a human's gut feeling about whether a reply \u201csounds good.\u201d If you can't measure it without a person judging each case, it isn't a reward signal yet.",
-   task:"What's one signal you could check automatically (not just 'sounds good') to use as TicketPilot's RL reward later?",
-   placeholder:"e.g. The ticket wasn't reopened by the same customer within 7 days of being marked resolved."},
+   narrative:"TicketPilot starts on prompting alone. Once there's a backlog of tickets your best human agents resolved well, Arc 2's cheapest lever applies first: SFT on those real traces, teaching the model to imitate those patterns. If it still struggles on edge cases outside those examples, distillation from a stronger model helps next. Eventually, RL against a verifiable reward \u2014 run inside an environment that simulates a real ticket thread \u2014 is the way to let it earn credit for solving tickets its own way, not just copying.",
+   tasks:[
+     {key:"sftTraces", label:"Which traces go into SFT",
+      explain:"SFT on traces only teaches what's in the traces. Picking which resolved tickets to imitate is itself a design decision \u2014 imitate the wrong examples and the model learns your team's bad habits just as readily as its good ones.",
+      prompt:"You have a year of resolved tickets to pick SFT traces from. What's your selection criterion for which ones to actually use \u2014 not just \u201cthe resolved ones\u201d?",
+      placeholder:"e.g. Only tickets resolved without being reopened or escalated, replied to within the SLA window, and reviewed by a senior agent as a clean example \u2014 not just anything marked \u201cclosed.\u201d"},
+     {key:"distillationCall", label:"When distillation earns its cost",
+      explain:"Distillation trains on a teacher's full probability distribution, not just its final answer \u2014 it's worth the extra setup only when SFT alone is leaving real signal on the table, not as a default next step.",
+      prompt:"After SFT, TicketPilot still struggles on tickets outside its training examples. Would you reach for distillation from a stronger model here, or something else first? Justify it.",
+      placeholder:"e.g. Distillation first \u2014 the failures are on edge cases a stronger general model already handles well, so there's a teacher to extract signal from before trying RL."},
+     {key:"rlEnvironment", label:"The RL environment",
+      explain:"RL needs somewhere to act, not just a reward number. The environment is what simulates the actual multi-step task \u2014 reading a ticket, calling tools, getting a result \u2014 so the model can learn from a real trajectory, not a single isolated answer.",
+      prompt:"Describe the RL environment you'd build for TicketPilot: what's one rollout (a single episode) made of, and what tools/state does the model interact with during it?",
+      placeholder:"e.g. One rollout = one ticket thread: the model reads the ticket, can call docs-search and ticket-lookup, drafts a reply, and the episode ends when it sends or escalates \u2014 reward is computed after the fact from whether it was reopened."},
+     {key:"rlReward", label:"A rewardable signal",
+      explain:"An RL reward has to be something you can check automatically, from a real-world outcome \u2014 not a human's gut feeling about whether a reply \u201csounds good.\u201d If you can't measure it without a person judging each case, it isn't a reward signal yet.",
+      prompt:"What's one signal you could check automatically (not just 'sounds good') to use as TicketPilot's RL reward?",
+      placeholder:"e.g. The ticket wasn't reopened by the same customer within 7 days of being marked resolved."}
+   ]},
   {arc:3, id:"block3", title:"Block 3 \u2014 Plan TicketPilot for scale",
    narrative:"TicketPilot now handles 5,000 tickets a day. Before buying more hardware, Arc 3 says: check whether you're compute-bound or memory-bound first (Roofline), batch tickets together so the GPU isn't idle between them, and run on a managed inference engine rather than hand-rolling the serving stack yourself.",
-   explain:"Arc 3 gave you several systems levers \u2014 batching, hardware choice, managed serving \u2014 but they're not interchangeable. The right first move depends on where your actual bottleneck is (compute-bound vs. memory-bound vs. idle time), not just which lever sounds biggest.",
-   task:"If TicketPilot's cost-per-ticket needs to drop by half, which single systems lever from this arc would you reach for first, and why that one before the others?",
-   placeholder:"e.g. Batching first \u2014 most of our cost right now is idle GPU time between individual ticket requests."},
+   tasks:[
+     {key:"leverChoice", label:"The first lever to pull",
+      explain:"Arc 3 gave you several systems levers \u2014 batching, hardware choice, managed serving \u2014 but they're not interchangeable. The right first move depends on where your actual bottleneck is (compute-bound vs. memory-bound vs. idle time), not just which lever sounds biggest.",
+      prompt:"If TicketPilot's cost-per-ticket needs to drop by half, which single systems lever from this arc would you reach for first, and why that one before the others?",
+      placeholder:"e.g. Batching first \u2014 most of our cost right now is idle GPU time between individual ticket requests."},
+     {key:"quantizationTradeoff", label:"Quantization vs. KV-cache",
+      explain:"These are two independent levers that both shrink memory footprint \u2014 one shrinks the model's own weights, the other manages the memory that grows with conversation length. Picking the right one depends on which is actually your constraint.",
+      prompt:"TicketPilot's memory, 90% of its context is the retrieved docs and customer history, not the model weights. Would you reach for quantization, KV-cache management, or both \u2014 and why?",
+      placeholder:"e.g. KV-cache management first \u2014 the bottleneck is long conversation/context length per request, not model size, so that's the lever that actually addresses it."},
+     {key:"speculativeDecodingCall", label:"Where speculative decoding helps",
+      explain:"Speculative decoding trades a cheap draft model's guesses for fewer expensive sequential steps on the real model \u2014 it pays off when generation is the bottleneck and most draft guesses turn out right, not universally.",
+      prompt:"Would speculative decoding meaningfully speed up TicketPilot's replies? Consider what a typical reply looks like (short confirmation vs. long explanatory text) before answering.",
+      placeholder:"e.g. Modest gains at best \u2014 most TicketPilot replies are short and templated, so there's less sequential generation to parallelize against compared to long free-form text."},
+     {key:"parallelismCall", label:"Scaling past one GPU",
+      explain:"Model parallelism solves \u201cit doesn't fit on one GPU\u201d; data parallelism solves \u201cone copy isn't fast enough for the request volume.\u201d Reaching for the wrong one wastes effort solving a problem you don't actually have.",
+      prompt:"Ticket volume grows 10x. Do you reach for data parallelism (more replicas), model parallelism (split the model across GPUs), or both \u2014 and which problem is each one actually solving for you?",
+      placeholder:"e.g. Data parallelism \u2014 TicketPilot's model fits comfortably on one GPU already; the problem is throughput under higher request volume, which more replicas behind a load balancer solves directly."}
+   ]},
   {arc:4, id:"block4", title:"Block 4 \u2014 Make TicketPilot safe to ship",
    narrative:"Your Block 1 answer \u2014 the one thing TicketPilot must never get wrong \u2014 becomes a hard, enforced rule here, not just a prompt instruction: for example, no refund above a set dollar amount goes out without a human approving it first, and every irreversible action gets logged. Arc 4 also says: keep a real evaluation set of past tickets you re-run on every change, and red-team your own harness \u2014 TicketPilot reads raw customer text as input, which means a ticket itself can try to hijack it. That harness is a real thing to design, not just a rule: what needs a confirmation step, and what gets logged.",
    tasks:[
@@ -230,7 +272,15 @@ const PROJECT_BLOCKS = [
      {key:"harnessSpec", label:"The harness: confirmations + logging",
       explain:"Safety isn't one rule, it's a system: certain actions need a human to sign off before they happen (not after the damage is done), and everything needs a record afterward so you can reconstruct what happened on any given run.",
       prompt:"Design the harness itself, separate from any one rule: which of TicketPilot's actions need a human confirmation step before they execute (not after), and what gets logged on every single run so you can audit what happened?",
-      placeholder:"e.g. Any refund or account change pauses for confirmation before executing. Every run logs the ticket, the tools called, and the final action \u2014 even when nothing went wrong."}
+      placeholder:"e.g. Any refund or account change pauses for confirmation before executing. Every run logs the ticket, the tools called, and the final action \u2014 even when nothing went wrong."},
+     {key:"costPerformance", label:"Is the cost actually worth it",
+      explain:"A per-ticket cost or response time only means something next to the task's value, an acceptable wait, and what the alternative (a human agent) costs \u2014 not as a number judged in isolation.",
+      prompt:"TicketPilot costs $0.02 and 4 seconds per ticket to run. Is that acceptable? What would you compare it against to actually answer that, rather than reacting to the number alone?",
+      placeholder:"e.g. Compare against a human agent's fully-loaded cost per ticket (likely $2\u20135) and the customer's tolerance for a few seconds' wait on a chat reply \u2014 by that comparison, $0.02/4s is a clear win."},
+     {key:"productionContext", label:"Automating context at production scale",
+      explain:"A hand-picked context spec works for one example ticket. Production context engineering is the automated version: selecting, ranking, and assembling the most relevant pieces into a fixed-size window, fresh on every single request, not decided once by a person.",
+      prompt:"Your Block 1 context spec was a fixed list for one ticket. At 5,000 tickets/day with growing customer history, what has to become automated (ranking, selection, truncation) rather than hand-picked, and what's the rule for choosing what makes the cut?",
+      placeholder:"e.g. Retrieved doc snippets get ranked by relevance score and only the top 3 make it in; customer history gets truncated to the most recent 3 tickets ranked by recency, not all of them, to keep the window fixed-size."}
    ]},
   {arc:5, id:"block5", title:"Block 5 \u2014 Build TicketPilot's launch artifacts",
    narrative:"This is the one block where you actually build something, not just decide. Your recap from Blocks 0\u20134 is shown below for reference \u2014 now turn it into two real artifacts: the system prompt you'd actually hand TicketPilot, and one concrete evaluation test case to check it against.",
@@ -260,6 +310,16 @@ const PROJECT_BLOCKS = [
    explain:"What you leave in a pretraining corpus is what the model learns to imitate, bad habits included. A deduplication or filtering decision should target one specific pattern you don't want copied, not just \u201ccleaner data\u201d in the abstract.",
    task:"Name one filtering or deduplication decision you'd make, and what it protects the model from learning.",
    placeholder:"e.g. Deduplicate near-identical boilerplate replies so the model doesn't learn to parrot one canned response regardless of the actual issue."},
+  {arc:6, id:"architectureShape", title:"Picking a model shape",
+   narrative:"Standalone exercise \u2014 not TicketPilot. Builds on Arc 3's \u201cPick your shape \u2014 MoE, sparse, long-context\u201d level. You're choosing the architecture shape for that same from-scratch model before training even starts \u2014 a decision TicketPilot's own team never makes, since they call an existing hosted model.",
+   explain:"MoE/sparse shapes trade per-token compute for total capacity; long-context shapes address sequence-length scaling directly. The right shape follows from which constraint you're actually fighting, not which is more fashionable.",
+   task:"This model needs to handle very long multi-turn support histories cheaply at inference time. Would you reach for an MoE/sparse shape, a long-context architecture, or both \u2014 and which constraint is each one solving?",
+   placeholder:"e.g. Long-context architecture first \u2014 the binding constraint is sequence length, not total model capacity; MoE would help serve more total traffic cheaply but doesn't address the long-history problem on its own."},
+  {arc:6, id:"customKernels", title:"Closing the kernel gap",
+   narrative:"Standalone exercise \u2014 not TicketPilot. Builds on Arc 3's \u201cFast kernels \u2014 FlashAttention, MoE kernels\u201d level. You're serving that from-scratch model and its real-world throughput is falling well short of its theoretical FLOP count \u2014 a gap a product team on a managed inference engine never has to close themselves.",
+   explain:"An architecture's FLOP count on paper isn't what you get in practice \u2014 specialized kernels close the gap between theoretical and real-world speed on actual hardware. Reaching for more hardware before checking this just hides the real bottleneck.",
+   task:"Your model is hitting 30% of its theoretical FLOP count in production. Before requesting more GPUs, what kernel-level gap would you check for first, and why there before hardware?",
+   placeholder:"e.g. Check whether attention is using a fused kernel like FlashAttention \u2014 unfused attention is a classic cause of this exact gap, and it's a software fix, not a hardware one."},
   {arc:6, id:"archOptimizer", title:"Architecture + optimizer pairing",
    narrative:"Standalone exercise \u2014 not TicketPilot. Builds on Arc 2's \u201cPick an architecture and optimizer\u201d level. Same from-scratch model, now at the point of picking an architecture and optimizer.",
    explain:"An architecture and an optimizer aren't picked independently \u2014 the optimizer has to suit how that architecture's gradients actually behave at the scale you're training at. Justifying each in isolation misses whether the pairing itself makes sense.",
@@ -921,8 +981,11 @@ function masteryDotsHTML(idx){
 }
 
 // ---- License gating ----
-let licenseTier = loadJSON('courseGameLicense', null); // null | 'quiz' | 'full'
-let tutorLicensed = loadJSON('courseGameTutorLicense', false);
+// TEMP TEST OVERRIDE — remove this block before going live again.
+// Forces full access so the project-block hand-holding UI can be checked without a real purchase.
+const TEMP_TEST_FULL_ACCESS = true;
+let licenseTier = TEMP_TEST_FULL_ACCESS ? 'full' : loadJSON('courseGameLicense', null); // null | 'quiz' | 'full'
+let tutorLicensed = TEMP_TEST_FULL_ACCESS ? true : loadJSON('courseGameTutorLicense', false);
 const GUMROAD_QUIZ_URL = "https://abhinl.gumroad.com/l/rgipzc";
 const GUMROAD_FULL_URL = "https://abhinl.gumroad.com/l/aixlku";
 const GUMROAD_TUTOR_URL = "https://abhinl.gumroad.com/l/dlsdum";

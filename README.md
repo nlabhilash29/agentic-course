@@ -145,7 +145,7 @@ no placeholders left to swap in.
 
 ## Hand-holding on the TicketPilot project blocks
 
-Each of the 10 project blocks (17 individual tasks total) now has two layers
+Each of the 12 project blocks (27 individual tasks total) now has two layers
 of support beyond the original narrative + prompt, so a learner isn't just
 handed instructions and left to figure it out alone:
 
@@ -162,6 +162,30 @@ handed instructions and left to figure it out alone:
   (`courseGameProjectFeedback`) so it persists across visits, same as the
   answers themselves. Clicking "Get feedback" also saves the answer, so it
   doubles as a save action.
+
+### Project-task concept coverage
+
+Every one of the 31 quiz levels' concepts is now exercised in a project task
+somewhere. The 5 TicketPilot blocks (Arcs 1–5) carry everything that
+plausibly fits a product team post-training/serving an existing hosted
+model — including, as of this pass, memory design, the single-vs-multi-agent
+call, loop debugging, SFT trace selection, distillation, RL environments,
+quantization/KV-cache, speculative decoding, parallelism, cost-vs-value, and
+production context engineering. The 7 standalone Arc 6 blocks hold concepts
+that would be a genuine force-fit for TicketPilot specifically — anything
+that only makes sense for a team pretraining a model from scratch or
+releasing weights publicly (tokenizer choice, data curation, architecture
+shape incl. MoE, architecture/optimizer pairing, custom kernels, scaling the
+training harness, open-weight guardrails) — so the throughline stays intact
+rather than bending TicketPilot's own story to cover them.
+
+### Testing note
+
+`game.html` currently has a `TEMP_TEST_FULL_ACCESS = true` flag near
+`// ---- License gating ----` that forces full-course + tutor access for
+everyone, so the project blocks can be checked without a real license key.
+**Set it back to `false` before pricing/Gumroad is reconnected** — otherwise
+the paywall won't gate anything.
 
 ## Known limitations (fine for a V1, worth knowing)
 
