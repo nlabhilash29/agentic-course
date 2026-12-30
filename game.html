@@ -91,9 +91,12 @@
   .project-lock-note{font-size:12.5px; color:var(--muted); font-style:italic;}
   .project-lock-note a{color:var(--accent2); font-weight:700;}
   .paywall{max-width:640px;}
-  .tier-grid{display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; margin-bottom:22px;}
-  @media (max-width:720px){ .tier-grid{grid-template-columns:1fr 1fr;} }
+  .tier-grid{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px;}
   @media (max-width:520px){ .tier-grid{grid-template-columns:1fr;} }
+  .addon-banner{border:1px dashed var(--border); border-radius:12px; padding:14px 16px; margin-bottom:22px; display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; font-size:13px;}
+  .addon-banner .addon-text b{color:var(--accent2);}
+  .addon-banner .tier-buy{white-space:nowrap; padding:8px 14px;}
+  @media (max-width:480px){ .addon-banner{flex-direction:column; align-items:flex-start;} }
   .tier-card{background:var(--panel2); border:1px solid var(--border); border-radius:12px; padding:16px;}
   .tier-card.featured{border-color:var(--accent2);}
   .tier-name{font-size:13.5px; font-weight:800; margin-bottom:4px;}
@@ -896,18 +899,17 @@ function renderPaywall(errorMsg){
         <div class="tier-desc">All 31 levels + all 10 project blocks — build a real support-ticket agent end to end.</div>
         <a class="tier-buy" href="${GUMROAD_FULL_URL}" target="_blank" rel="noopener">Buy Full Course</a>
       </div>
-      <div class="tier-card">
-        <div class="tier-name">+ AI Tutor Mode</div>
-        <div class="tier-price">$50 / year</div>
-        <div class="tier-desc">Add-on for Full Course members — a Socratic AI tutor that quizzes you level by level.</div>
-        <a class="tier-buy" href="${GUMROAD_TUTOR_URL}" target="_blank" rel="noopener">Add Tutor Mode</a>
-      </div>
+    </div>
+    <div class="addon-banner">
+      <div class="addon-text"><b>+ AI Tutor Mode — $50/yr add-on</b><br>Works with either plan above. A Socratic AI tutor that quizzes you level by level.</div>
+      <a class="tier-buy" href="${GUMROAD_TUTOR_URL}" target="_blank" rel="noopener">Add Tutor Mode</a>
     </div>
     <div class="license-form">
       <div style="font-weight:700;margin-bottom:10px;font-size:13.5px;">Already purchased? Enter your license key</div>
       ${errorMsg ? `<div class="license-error">${errorMsg}</div>` : ''}
       <input id="licenseKeyInput" type="text" placeholder="License key from your Gumroad receipt email" autocomplete="off" />
       <button id="verifyBtn">Unlock</button>
+      <div style="margin-top:10px;font-size:12px;color:var(--muted);">Lost your key? <a href="https://gumroad.com/license-key-lookup" target="_blank" rel="noopener">Look it up here</a> with the email you paid with.</div>
       <div id="verifyStatus" style="margin-top:8px;font-size:12.5px;color:var(--muted);"></div>
     </div>
   </div>`;
