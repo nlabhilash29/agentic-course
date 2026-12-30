@@ -1,5 +1,7 @@
 # AI Systems & Agents: The Game — standalone site
 
+_Deployed via Vercel's Git integration — every push to `main` auto-deploys to the same production URL._
+
 A static landing page (`index.html`) + the game itself (`game.html`), gated behind
 a one-time Gumroad purchase, verified by a tiny serverless function
 (`api/verify-license.js`). No database, no subscriptions, no backend beyond
