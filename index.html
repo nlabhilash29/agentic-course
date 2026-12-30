@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Systems & Agents: The Game</title>
+<style>
+  :root{
+    --bg:#0e1117; --panel:#161b22; --panel2:#1c232e; --border:#2a3240;
+    --text:#e6edf3; --muted:#8b96a5; --accent:#5ec8a8; --accent2:#e6c866;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; min-height:100vh; background:radial-gradient(1200px 800px at 20% -10%, #1a2230 0%, var(--bg) 60%);
+    color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  .wrap{max-width:860px; margin:0 auto; padding:56px 20px 80px;}
+  .badge{font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--accent); font-weight:700;}
+  h1{font-size:34px; margin:10px 0 14px; line-height:1.15;}
+  .lede{font-size:16px; color:var(--muted); line-height:1.6; max-width:620px; margin-bottom:36px;}
+  .stats{display:flex; gap:28px; flex-wrap:wrap; margin-bottom:40px;}
+  .stat-num{font-size:26px; font-weight:800; color:var(--accent2);}
+  .stat-label{font-size:12px; color:var(--muted);}
+  h2{font-size:20px; margin:0 0 6px;}
+  .section-sub{font-size:13.5px; color:var(--muted); margin-bottom:22px;}
+
+  /* ---- Gate / hero screen ---- */
+  .gate{max-width:640px; margin:0 auto; padding:88px 20px; text-align:center;}
+  .gate .badge{display:block; margin-bottom:14px;}
+  .gate h1{font-size:36px;}
+  .gate .lede{max-width:none; margin:0 auto 32px; font-size:16.5px;}
+  .gate-stats{display:flex; justify-content:center; gap:32px; margin-bottom:40px;}
+  .gate-cta{display:inline-block; background:var(--accent); color:#06150f; font-weight:800; font-size:16px; padding:15px 34px; border-radius:12px; text-decoration:none; border:none; cursor:pointer; font-family:inherit;}
+  .gate-cta:hover{opacity:.9;}
+  .gate-sub{margin-top:14px; font-size:12.5px; color:var(--muted);}
+  #main-content{display:none;}
+
+  /* ---- Expandable arcs ---- */
+  .arc-list{display:flex; flex-direction:column; gap:10px; margin-bottom:40px;}
+  .arc-item{background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:0;}
+  .arc-item-head{display:flex; align-items:baseline; justify-content:space-between; gap:10px; flex-wrap:wrap; padding:16px 18px; cursor:pointer; list-style:none;}
+  .arc-item-head::-webkit-details-marker{display:none;}
+  .arc-item-head::after{content:"+"; margin-left:auto; padding-left:10px; color:var(--accent); font-size:16px; font-weight:700;}
+  .arc-item[open] .arc-item-head::after{content:"–";}
+  .arc-item b{font-size:14px;}
+  .arc-count{font-size:11px; color:var(--muted); white-space:nowrap;}
+  .arc-body{padding:0 18px 18px;}
+  .arc-body > p{font-size:12.5px; color:var(--muted); margin:0 0 10px; line-height:1.5;}
+  .level-list{list-style:none; margin:0; padding:0; display:grid; grid-template-columns:1fr 1fr; gap:4px 16px;}
+  @media (max-width:560px){ .level-list{grid-template-columns:1fr;} }
+  .level-item{font-size:12.5px; color:var(--text); padding:4px 0 4px 14px; position:relative; line-height:1.5; cursor:pointer; grid-column:auto;}
+  .level-item:before{content:"›"; position:absolute; left:0; color:var(--accent);}
+  .level-title{text-decoration:underline; text-decoration-style:dotted; text-decoration-color:var(--border); text-underline-offset:3px;}
+  .level-desc{display:none; font-size:11.5px; color:var(--muted); margin:4px 0 2px; line-height:1.5; padding-right:4px;}
+  .level-item.expanded .level-desc{display:block;}
+  .project-box{margin-top:12px; background:var(--panel2); border:1px dashed var(--accent2); border-radius:8px; padding:12px 14px;}
+  .project-tag{font-size:10.5px; font-weight:800; letter-spacing:.04em; text-transform:uppercase; color:var(--accent2); margin-bottom:4px;}
+  .project-title{font-size:13px; font-weight:700; margin-bottom:4px;}
+  .project-box p{font-size:12px; color:var(--muted); margin:0; line-height:1.5;}
+
+  /* ---- Start course / login-signup ---- */
+  .start-course-wrap{text-align:center; margin:12px 0 48px;}
+  .start-course-btn{display:inline-block; background:var(--accent2); color:#1c1600; font-weight:800; font-size:15px; padding:14px 30px; border-radius:12px; border:none; cursor:pointer; font-family:inherit;}
+  .start-course-btn:hover{opacity:.9;}
+  #start-panel{display:none; margin-top:20px; justify-content:center; gap:14px; flex-wrap:wrap;}
+  .start-opt{background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:18px 22px; max-width:260px; text-align:left;}
+  .start-opt h3{font-size:14px; margin:0 0 6px;}
+  .start-opt p{font-size:12px; color:var(--muted); margin:0 0 12px; line-height:1.5;}
+  .start-opt a, .start-opt button{display:block; text-align:center; width:100%; font-weight:800; font-size:13px; padding:10px 12px; border-radius:9px; text-decoration:none; border:none; cursor:pointer; font-family:inherit;}
+  .opt-login a{background:var(--panel2); color:var(--text); border:1px solid var(--accent);}
+  .opt-signup button{background:var(--accent); color:#06150f;}
+
+  .tier-grid{display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:40px;}
+  @media (max-width:600px){ .tier-grid{grid-template-columns:1fr;} }
+  .tier-card{background:var(--panel2); border:1px solid var(--border); border-radius:14px; padding:22px;}
+  .tier-card.featured{border-color:var(--accent2); position:relative;}
+  .tier-flag{position:absolute; top:-11px; right:16px; background:var(--accent2); color:#1c1600; font-size:10.5px; font-weight:800; padding:3px 10px; border-radius:20px; letter-spacing:.03em;}
+  .tier-name{font-size:14px; font-weight:800; margin-bottom:4px;}
+  .tier-price{font-size:26px; font-weight:800; color:var(--accent2); margin-bottom:12px;}
+  .tier-price span{font-size:13px; color:var(--muted); font-weight:500;}
+  .tier-desc{font-size:13px; color:var(--muted); line-height:1.6; margin-bottom:18px;}
+  .tier-desc ul{margin:0; padding-left:18px;}
+  .tier-buy{display:block; text-align:center; background:var(--accent); color:#06150f; font-weight:800; font-size:14px; padding:12px 14px; border-radius:10px; text-decoration:none;}
+  .tier-buy:hover{opacity:.9;}
+  .tier-card.featured .tier-buy{background:var(--accent2);}
+  .footer-note{font-size:12.5px; color:var(--muted); text-align:center; line-height:1.6;}
+  .footer-note a{color:var(--accent);}
+  #pricing{display:none;}
+</style>
+</head>
+<body>
+
+<div class="gate" id="gate">
+  <div class="badge">Interactive Learning Game</div>
+  <h1>Learn to build AI agents — by actually building one.</h1>
+  <p class="lede">AI Systems &amp; Agents: The Game turns the core curriculum of Harvard's CS2680, Stanford's CS146S, UC Berkeley's Scalable AI course, and Hugging Face's Training Agents Course into one scenario-based game. No slides — you read traces, make design calls, and train, scale, and ship a real support-ticket agent called TicketPilot, block by block, as you go.</p>
+  <div class="gate-stats">
+    <div><div class="stat-num">31</div><div class="stat-label">levels</div></div>
+    <div><div class="stat-num">7</div><div class="stat-label">arcs</div></div>
+    <div><div class="stat-num">10</div><div class="stat-label">hands-on project blocks</div></div>
+  </div>
+  <button class="gate-cta" onclick="enterSite()">Let me in →</button>
+  <div class="gate-sub">Takes 30 seconds to see the full curriculum below — no signup needed yet.</div>
+</div>
+
+<div class="wrap" id="main-content">
+  <div class="badge">Interactive Learning Game</div>
+  <h1>AI Systems &amp; Agents: The Game</h1>
+  <p class="lede">Learn how real AI agent systems are designed, trained, scaled, and shipped responsibly — through scenario-based levels, not slides. Then build a real one yourself, block by block, across a guided capstone project.</p>
+
+  <div class="stats">
+    <div><div class="stat-num">31</div><div class="stat-label">levels</div></div>
+    <div><div class="stat-num">7</div><div class="stat-label">arcs</div></div>
+    <div><div class="stat-num">10</div><div class="stat-label">hands-on project blocks</div></div>
+  </div>
+
+  <h2>What you'll go through</h2>
+  <div class="section-sub">Each arc builds on the last — orientation first, then agent design, training, systems, safety, and a capstone. Click an arc to expand it, and click any level or project for a one-line description.</div>
+  <div class="arc-list">
+    <details class="arc-item">
+      <summary class="arc-item-head"><b>Arc 0 — Orientation</b><span class="arc-count">2 levels</span></summary>
+      <div class="arc-body">
+      <p>The vocabulary you need before anything else: what's actually running, and the loop every agent follows.</p>
+      <ul class="level-list">
+        <li class="level-item" onclick="toggleLevel('lv0')"><span class="level-title">Tour the AI stack</span><div class="level-desc" id="lv0">The AI stack is request → orchestration → context → serving → model → tools → response. Keeping these layers distinct lets you debug “is this a model problem or a plumbing problem?” — a distinction you'll use constantly.</div></li>
+        <li class="level-item" onclick="toggleLevel('lv1')"><span class="level-title">First contact — the agent loop</span><div class="level-desc" id="lv1">Reason → Act → Observe, repeated, is the shape of almost every agent you'll ever debug. Most “agent bugs” are really this loop breaking at one specific point.</div></li>
+      </ul>
+      </div>
+    </details>
+    <details class="arc-item">
+      <summary class="arc-item-head"><b>Arc 1 — Designing agent behavior</b><span class="arc-count">7 levels</span></summary>
+      <div class="arc-body">
+      <p>Designing what an agent does inside that loop — its tools, teammates, memory, and how you'd check it's working.</p>
+      <ul class="level-list">
+        <li class="level-item" onclick="toggleLevel('lv2')"><span class="level-title">Read the trace</span><div class="level-desc" id="lv2">A repeating thought → action → identical error block is the single clearest sign of a feedback failure — the model isn't using its own latest observation.</div></li>
+        <li class="level-item" onclick="toggleLevel('lv3')"><span class="level-title">Arm your agent — context/tool design</span><div class="level-desc" id="lv3">MCP and good tool/context design solve the same problem from two angles: give the agent the right capabilities and information, scoped to the moment — not everything, all the time.</div></li>
+        <li class="level-item" onclick="toggleLevel('lv4')"><span class="level-title">Teach it a trick — agent skills</span><div class="level-desc" id="lv4">Skills let you teach an agent a specific, reusable procedure once, loaded only when needed — closer to giving a new hire a runbook than retraining them.</div></li>
+        <li class="level-item" onclick="toggleLevel('lv5')"><span class="level-title">Build a crew — multi-agent architecture</span><div class="level-desc" id="lv5">Multi-agent systems need explicit coordination — a protocol for handoffs, shared state, or messaging — not just multiple models running against the same goal.</div></li>
+        <li class="level-item" onclick="toggleLevel('lv6')"><span class="level-title">Give it memory</span><div class="level-desc" id="lv6">Agent memory = what gets stored, how it's retrieved when relevant, and how staleness is handled — not simply “more context.” This is the same retrieval problem underneath any RAG-based system.</div></li>
+        <li class="level-item" onclick="toggleLevel('lv7')"><span class="level-title">Spec before code</span><div class="level-desc" id="lv7">Spec-driven development front-loads the ambiguity: write what “correct” means in checkable terms before building, instead of hoping the agent infers your intent.</div></li>
+        <li class="level-item" onclick="toggleLevel('lv8')"><span class="level-title">Close the loop — loop engineering + evaluation</span><div class="level-desc" id="lv8">A loop without evaluation is just change, not improvement. Define pass/fail criteria for the actual task, run them every iteration, and let humans handle what the metric misses.</div></li>
+      </ul>
+      <div class="project-box">
+        <div class="project-tag">🛠 Hands-on project</div>
+        <div class="project-title">Block 1 — Meet TicketPilot &amp; design its behavior</div>
+        <p>Design TicketPilot's tools, memory, and evaluation bar for triaging support tickets.</p>
+      </div>
+      </div>
+    </details>
+    <details class="arc-item">
+      <summary class="arc-item-head"><b>Arc 2 — Training methods</b><span class="arc-count">8 levels</span></summary>
+      <div class="arc-body">
+      <p>How you actually train a model into that behavior, from raw data through imitation and reinforcement learning.</p>
+      <ul class="level-list">
+        <li class="level-item" onclick="toggleLevel('lv9')"><span class="level-title">Tokenize the world</span><div class="level-desc" id="lv9">Tokenization decides the vocabulary of “atoms” the model ever gets to reason over. Bad choices (especially around numbers, code, or rare languages) create blind spots that persist no matter how much you train afterward.</div></li>
+        <li class="level-item" onclick="toggleLevel('lv10')"><span class="level-title">Curate your data</span><div class="level-desc" id="lv10">Data curation — filtering, deduplication, mixing sources deliberately — is a lever as powerful as raw token count. “Garbage in, garbage out” is measurable here.</div></li>
+        <li class="level-item" onclick="toggleLevel('lv11')"><span class="level-title">Pick an architecture and optimizer</span><div class="level-desc" id="lv11">Architecture and optimizer choices are coupled, not independent — the right pairing (plus schedule) is what makes a large training run stable and compute-efficient.</div></li>
+        <li class="level-item" onclick="toggleLevel('lv12')"><span class="level-title">Copy the expert — SFT on agent traces</span><div class="level-desc" id="lv12">SFT on traces teaches a model by imitation — matching a stronger model's step-by-step behavior, not just its final answers. Often the first, cheapest lever after pre-training.</div></li>
+        <li class="level-item" onclick="toggleLevel('lv13')"><span class="level-title">Steal its instincts — distillation</span><div class="level-desc" id="lv13">Distillation trains on the teacher's probability distribution, not just its final answer — extracting more signal per example than imitating hard outputs alone, often letting a smaller model close more of the gap.</div></li>
+        <li class="level-item" onclick="toggleLevel('lv14')"><span class="level-title">Grade your own homework — RL with GRPO</span><div class="level-desc" id="lv14">RL (like GRPO) scores the model's own generated attempts against a verifiable outcome and reinforces what worked — letting it earn credit for any correct approach, not just the ones in your training demonstrations.</div></li>
+        <li class="level-item" onclick="toggleLevel('lv15')"><span class="level-title">Act in the world — RL environments</span><div class="level-desc" id="lv15">RL environments simulate the real, multi-step task so the model can learn from consequences across a trajectory, not just a single isolated answer.</div></li>
+        <li class="level-item" onclick="toggleLevel('lv16')"><span class="level-title">Scale it up — harnesses, async training</span><div class="level-desc" id="lv16">Scaling training methods from “works once” to “works at the volume real training needs” is its own engineering discipline — parallel sandboxed rollouts, async feeding, and a repeatable pipeline.</div></li>
+      </ul>
+      <div class="project-box">
+        <div class="project-tag">🛠 Hands-on project</div>
+        <div class="project-title">Block 2 — Choose TicketPilot's training approach</div>
+        <p>Choose TicketPilot's training approach as real resolved-ticket data piles up.</p>
+      </div>
+      </div>
+    </details>
+    <details class="arc-item">
+      <summary class="arc-item-head"><b>Arc 3 — Systems: fast and cheap</b><span class="arc-count">9 levels</span></summary>
+      <div class="arc-body">
+      <p>Making a working agent fast and cheap enough to run for real users.</p>
+      <ul class="level-list">
+        <li class="level-item" onclick="toggleLevel('lv17')"><span class="level-title">Count the clock — Roofline model</span><div class="level-desc" id="lv17">The Roofline model separates compute-bound from memory-bound bottlenecks. Token economics (cost per token served) follows directly from knowing which one you're actually fighting.</div></li>
+        <li class="level-item" onclick="toggleLevel('lv18')"><span class="level-title">Pick your shape — MoE, sparse, long-context</span><div class="level-desc" id="lv18">MoE/sparse architectures trade per-token compute for total capacity; long-context architectures address sequence-length scaling. Pick the right shape for your actual constraint.</div></li>
+        <li class="level-item" onclick="toggleLevel('lv19')"><span class="level-title">Split the work — parallelism strategies</span><div class="level-desc" id="lv19">Model parallelism solves “it doesn't fit”; data parallelism solves “it's too slow per batch.” Real large-scale systems combine both rather than picking just one.</div></li>
+        <li class="level-item" onclick="toggleLevel('lv20')"><span class="level-title">Fast kernels — FlashAttention, MoE kernels</span><div class="level-desc" id="lv20">An architecture's FLOP count on paper isn't what you actually get — specialized kernels close the gap between theoretical and real-world speed on actual hardware.</div></li>
+        <li class="level-item" onclick="toggleLevel('lv21')"><span class="level-title">Stand up a server — serving basics</span><div class="level-desc" id="lv21">Serving is distinct from running the model once: concurrency, memory management, and the throughput/latency trade-off are the core problems the rest of this arc tackles one at a time.</div></li>
+        <li class="level-item" onclick="toggleLevel('lv22')"><span class="level-title">Squeeze the GPU — batching and paging</span><div class="level-desc" id="lv22">Batching lets one GPU serve many requests per forward pass; paging/memory-management keeps that efficient even when request lengths vary.</div></li>
+        <li class="level-item" onclick="toggleLevel('lv23')"><span class="level-title">Guess ahead — speculative decoding</span><div class="level-desc" id="lv23">Speculative decoding exploits the parallel-verification vs. sequential-generation asymmetry: a cheap draft model guesses ahead, the real model verifies in one pass, and only mismatches cost extra.</div></li>
+        <li class="level-item" onclick="toggleLevel('lv24')"><span class="level-title">Shrink it — quantization and KV-cache</span><div class="level-desc" id="lv24">Quantization shrinks the model's own footprint; KV-cache techniques manage the memory that grows with conversation length. Both matter for serving cheaply, but they're independent levers.</div></li>
+        <li class="level-item" onclick="toggleLevel('lv25')"><span class="level-title">Choose your engine — inference engines</span><div class="level-desc" id="lv25">Inference engines productionize the techniques from the last few levels; routing, scheduling, and prefix caching direct traffic efficiently and reuse shared context across requests.</div></li>
+      </ul>
+      <div class="project-box">
+        <div class="project-tag">🛠 Hands-on project</div>
+        <div class="project-title">Block 3 — Plan TicketPilot for scale</div>
+        <p>Plan TicketPilot to serve 5,000 tickets a day without blowing the budget.</p>
+      </div>
+      </div>
+    </details>
+    <details class="arc-item">
+      <summary class="arc-item-head"><b>Arc 4 — Deploying responsibly</b><span class="arc-count">4 levels</span></summary>
+      <div class="arc-body">
+      <p>What changes once real users and real money are on the line: cost, safety, and production-grade context.</p>
+      <ul class="level-list">
+        <li class="level-item" onclick="toggleLevel('lv26')"><span class="level-title">Count the cost — cost/performance</span><div class="level-desc" id="lv26">Cost and latency are only meaningful relative to the task's value, acceptable response time, and the cost of alternatives — not as numbers in isolation.</div></li>
+        <li class="level-item" onclick="toggleLevel('lv27')"><span class="level-title">Red-team your own harness — agent safety</span><div class="level-desc" id="lv27">Agent safety means enforced boundaries on irreversible/destructive actions and active red-teaming of your own harness — not just trusting the agent's judgment.</div></li>
+        <li class="level-item" onclick="toggleLevel('lv28')"><span class="level-title">Guardrails — open-weight risk</span><div class="level-desc" id="lv28">Open-weight models carry a distinct risk: downstream fine-tuning can weaken safety behavior trained in earlier. Deployment-time guardrails are a necessary complement to model-level safety work.</div></li>
+        <li class="level-item" onclick="toggleLevel('lv29')"><span class="level-title">Engineer the context — production design</span><div class="level-desc" id="lv29">Production context engineering automates what a hand-written prompt did manually: selecting, ranking, and assembling the most relevant information into a fixed-size context, every request.</div></li>
+      </ul>
+      <div class="project-box">
+        <div class="project-tag">🛠 Hands-on project</div>
+        <div class="project-title">Block 4 — Make TicketPilot safe to ship</div>
+        <p>Add enforced guardrails and an audit harness before TicketPilot ships.</p>
+      </div>
+      </div>
+    </details>
+    <details class="arc-item">
+      <summary class="arc-item-head"><b>Arc 5 — Capstone</b><span class="arc-count">1 level</span></summary>
+      <div class="arc-body">
+      <p>One level, pulling every arc together on a real task.</p>
+      <ul class="level-list">
+        <li class="level-item" onclick="toggleLevel('lv30')"><span class="level-title">Final boss — ship an agent end to end</span><div class="level-desc" id="lv30">Shipping a real agent means applying the arcs in order for a reason: spec and evaluate first, scope safety for irreversible actions, and only then invest in training or systems optimization. Capability without this order is how expensive mistakes happen in production.</div></li>
+      </ul>
+      <div class="project-box">
+        <div class="project-tag">🛠 Hands-on project</div>
+        <div class="project-title">Block 5 — Build TicketPilot's launch artifacts</div>
+        <p>Turn every arc's decisions into TicketPilot's real system prompt and eval case.</p>
+      </div>
+      </div>
+    </details>
+    <details class="arc-item">
+      <summary class="arc-item-head"><b>Arc 6 — Additional resources</b><span class="arc-count">5 project exercises</span></summary>
+      <div class="arc-body">
+      <p>No new quiz here — just the hands-on projects for concepts Arc 2 and Arc 4 already taught but don't fit TicketPilot's own story. Unlocked from the start.</p>
+      <ul class="level-list">
+        <li class="level-item" onclick="toggleLevel('lv31')"><span class="level-title">Tokenizer choice</span><div class="level-desc" id="lv31">Pick a tokenizer for a from-scratch model trained on a corpus full of order numbers and SKUs.</div></li>
+        <li class="level-item" onclick="toggleLevel('lv32')"><span class="level-title">Data curation call</span><div class="level-desc" id="lv32">Make one filtering/deduplication call for that same from-scratch model's pretraining corpus.</div></li>
+        <li class="level-item" onclick="toggleLevel('lv33')"><span class="level-title">Architecture + optimizer pairing</span><div class="level-desc" id="lv33">Pair an architecture with an optimizer for that model, and justify why they fit together.</div></li>
+        <li class="level-item" onclick="toggleLevel('lv34')"><span class="level-title">Scaling the training harness</span><div class="level-desc" id="lv34">Scale the training harness to handle thousands of parallel RL rollouts a day.</div></li>
+        <li class="level-item" onclick="toggleLevel('lv35')"><span class="level-title">Open-weight deployment risk</span><div class="level-desc" id="lv35">Add a deployment-time guardrail that survives public, open-weight release.</div></li>
+      </ul>
+      </div>
+    </details>
+  </div>
+
+  <div class="start-course-wrap">
+    <button class="start-course-btn" onclick="showStartPanel()">Start Course</button>
+    <div id="start-panel">
+      <div class="start-opt opt-login">
+        <h3>Already purchased?</h3>
+        <p>Log in with the license key from your Gumroad receipt email.</p>
+        <a href="/game.html">Log in</a>
+      </div>
+      <div class="start-opt opt-signup">
+        <h3>New here?</h3>
+        <p>Sign up by picking a plan — a one-time payment, no subscription.</p>
+        <button onclick="showPricing()">Sign up</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="pricing">
+    <h2>Pick your plan</h2>
+    <div class="section-sub">One-time payment. No subscription, ever.</div>
+    <div class="tier-grid">
+      <div class="tier-card">
+        <div class="tier-name">Quiz Only</div>
+        <div class="tier-price">$50 <span>one-time</span></div>
+        <div class="tier-desc">
+          <ul>
+            <li>All 31 levels, every arc</li>
+            <li>Scenario-based questions with full explanations</li>
+            <li>Progress saved in your browser</li>
+          </ul>
+        </div>
+        <a class="tier-buy" href="https://abhinl.gumroad.com/l/xubgmz" target="_blank" rel="noopener">Buy Quiz Only — $50</a>
+      </div>
+      <div class="tier-card featured">
+        <div class="tier-flag">Best value</div>
+        <div class="tier-name">Full Course</div>
+        <div class="tier-price">$100 <span>one-time</span></div>
+        <div class="tier-desc">
+          <ul>
+            <li>Everything in Quiz Only</li>
+            <li>All 10 hands-on project blocks</li>
+            <li>Build a real support-ticket agent end to end, block by block</li>
+          </ul>
+        </div>
+        <a class="tier-buy" href="https://abhinl.gumroad.com/l/qettma" target="_blank" rel="noopener">Buy Full Course — $100</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer-note">
+    Already purchased? <a href="/game.html">Go to the game</a> and enter your license key from your Gumroad receipt email.
+  </div>
+</div>
+
+<script>
+function enterSite(){
+  document.getElementById('gate').style.display = 'none';
+  document.getElementById('main-content').style.display = 'block';
+  window.scrollTo(0,0);
+}
+function toggleLevel(id){
+  var desc = document.getElementById(id);
+  var li = desc.closest('.level-item');
+  li.classList.toggle('expanded');
+}
+function showStartPanel(){
+  var panel = document.getElementById('start-panel');
+  panel.style.display = (panel.style.display === 'flex') ? 'none' : 'flex';
+  panel.scrollIntoView({behavior:'smooth', block:'center'});
+}
+function showPricing(){
+  var pricing = document.getElementById('pricing');
+  pricing.style.display = 'block';
+  pricing.scrollIntoView({behavior:'smooth', block:'start'});
+}
+</script>
+</body>
+</html>
