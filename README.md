@@ -22,6 +22,9 @@ function + Gumroad's own license-key API.
 - `api/tutor-chat.js` — a Vercel serverless function that runs the actual AI
   Tutor Mode conversation (calls the Claude API, scoped to whichever single
   level the learner is on)
+- `api/project-review.js` — a Vercel serverless function that reviews one
+  answer to one TicketPilot project task and gives short, specific feedback
+  (same Claude API key as Tutor Mode)
 - `package.json` — minimal, just needed so Vercel treats the API function as
   an ES module
 
@@ -139,6 +142,26 @@ no placeholders left to swap in.
 - To change which levels are free, or how many, edit `FREE_TRIAL_START_IDX` /
   `FREE_TRIAL_IDXS` / `TUTOR_PREVIEW_IDX` near the top of the license-gating
   section in `game.html`.
+
+## Hand-holding on the TicketPilot project blocks
+
+Each of the 10 project blocks (17 individual tasks total) now has two layers
+of support beyond the original narrative + prompt, so a learner isn't just
+handed instructions and left to figure it out alone:
+
+- **A per-task explainer** (`explain` field on each task / block in
+  `PROJECT_BLOCKS` in `game.html`) — 2-3 sentences on what that *specific*
+  task is testing and why, shown directly above its instructions. This is
+  separate from the block's shared narrative, which still sets the overall
+  scene.
+- **"Get feedback →"** on every task — calls `api/project-review.js`, which
+  sends the learner's current answer (plus that task's own context) to the
+  Claude API and returns a short, specific review: what's working, and one
+  concrete thing that's missing or could be sharper. It never rewrites the
+  answer for them. Feedback is stored per-task in `localStorage`
+  (`courseGameProjectFeedback`) so it persists across visits, same as the
+  answers themselves. Clicking "Get feedback" also saves the answer, so it
+  doubles as a save action.
 
 ## Known limitations (fine for a V1, worth knowing)
 
