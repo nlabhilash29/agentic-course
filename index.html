@@ -72,10 +72,9 @@
 
   .tier-grid{display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px;}
   @media (max-width:600px){ .tier-grid{grid-template-columns:1fr;} }
-  .addon-banner{border:1px dashed var(--border); border-radius:14px; padding:18px 22px; margin-bottom:40px; display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap;}
+  .addon-banner{border:1px dashed var(--border); border-radius:14px; padding:18px 22px; margin-bottom:40px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; text-align:center;}
   .addon-banner .addon-text b{color:var(--accent2);}
   .addon-banner .tier-buy{white-space:nowrap;}
-  @media (max-width:520px){ .addon-banner{flex-direction:column; align-items:flex-start;} }
   .tier-card{background:var(--panel2); border:1px solid var(--border); border-radius:14px; padding:22px;}
   .tier-card.featured{border-color:var(--accent2); position:relative;}
   .tier-flag{position:absolute; top:-11px; right:16px; background:var(--accent2); color:#1c1600; font-size:10.5px; font-weight:800; padding:3px 10px; border-radius:20px; letter-spacing:.03em;}
