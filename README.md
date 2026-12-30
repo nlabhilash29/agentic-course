@@ -11,10 +11,17 @@ function + Gumroad's own license-key API.
 
 - `index.html` — the pricing/landing page
 - `game.html` — the actual game (31 levels, 10 project blocks), locked behind a
-  license-key paywall until a visitor enters a valid Gumroad license key
+  license-key paywall until a visitor enters a valid Gumroad license key —
+  except for a **free trial**: Arc 1's first two levels are playable by
+  anyone with no key, and the second of those two includes one free AI
+  Tutor Mode session
 - `api/verify-license.js` — a Vercel serverless function that checks a license
-  key against the Gumroad products and tells the browser which tier it is,
-  also checking whether the membership has lapsed
+  key against all three Gumroad products (Quiz Only, Full Course, AI Tutor
+  Mode) and tells the browser which course tier (if any) and whether Tutor
+  Mode is licensed, also checking whether the membership has lapsed
+- `api/tutor-chat.js` — a Vercel serverless function that runs the actual AI
+  Tutor Mode conversation (calls the Claude API, scoped to whichever single
+  level the learner is on)
 - `package.json` — minimal, just needed so Vercel treats the API function as
   an ES module
 
@@ -31,13 +38,12 @@ Payments — since that needs your own bank/tax details):
 - **From Zero to Agent — Full Course** — $100/year
   - Purchase URL: `https://abhinl.gumroad.com/l/aixlku`
   - Product ID: `hCgOdLejXYMR_-1WRZP-fw==`
-- **From Zero to Agent — AI Tutor Mode** (add-on, requires Full Course) — $50/year
+- **From Zero to Agent — AI Tutor Mode** (add-on, works with either plan) — $50/year
   - Purchase URL: `https://abhinl.gumroad.com/l/dlsdum`
   - Product ID: `KCRAvz31DZlMyp47bbGeCQ==`
-  - Not wired into `verify-license.js` or the game yet — the Tutor Mode chat
-    feature itself (the actual backend that talks to the Claude API) hasn't
-    been built. This product exists so the pricing/checkout side is ready
-    ahead of that.
+  - Fully wired in: `verify-license.js` checks this product and reports
+    `tutor: true/false` back to the game, and `api/tutor-chat.js` runs the
+    actual Socratic tutoring conversation via the Claude API.
 - The two older one-time products (`xubgmz` Quiz Only, `qettma` Full Course)
   are superseded by the annual ones above. They were never published (payout
   method was never connected) and have 0 sales, so there's nothing to migrate
@@ -75,8 +81,17 @@ no placeholders left to swap in.
    if migrating from the old one-time products):
    - `GUMROAD_PRODUCT_ID_QUIZ` = `2gZdMZut1yaPGQG3ahRnmA==`
    - `GUMROAD_PRODUCT_ID_FULL` = `hCgOdLejXYMR_-1WRZP-fw==`
-   - `GUMROAD_PRODUCT_ID_TUTOR` = `KCRAvz31DZlMyp47bbGeCQ==` (not read by the
-     code yet, but fine to add now)
+   - `GUMROAD_PRODUCT_ID_TUTOR` = `KCRAvz31DZlMyp47bbGeCQ==`
+   - `ANTHROPIC_API_KEY` = an Anthropic API key with billing enabled
+     (console.anthropic.com → Settings → API Keys). **This one needs to be
+     added by you directly in the Vercel dashboard** — API keys should never
+     be typed into chat or entered by an agent on your behalf. Without this
+     var set, Tutor Mode will show "not configured yet" instead of chatting.
+     Each tutoring exchange calls the Claude API (model: `claude-haiku-5-5`,
+     chosen for low per-exchange cost) and has a small per-request cost —
+     this is the usage the Tutor Mode price is meant to cover. A session
+     auto-wraps after ~12 exchanges so a single session can't run away in
+     cost.
 4. Redeploy (Vercel does this automatically after you add env vars, or
    trigger a redeploy manually).
 5. Visit your Vercel URL — `index.html` is the pricing page, `/game.html` is
@@ -101,6 +116,29 @@ no placeholders left to swap in.
   task.
 - **Full Course** buyers get everything, exactly as the game worked before
   this paywall was added.
+
+## Free trial (no key needed)
+
+- The paywall screen on `game.html` has a **"Try 2 levels free"** button.
+  It drops a visitor straight into Arc 1's first two levels
+  (`FREE_TRIAL_IDXS` in `game.html`) with no license key at all.
+- The **second** of those two levels also shows a clearly-labeled
+  **"✨ Free Tutor Mode preview — available on this level only"** badge, with
+  a button that opens one real AI Tutor Mode session (same `api/tutor-chat.js`
+  backend that paying Tutor Mode customers use). The first level has no
+  tutor badge, just a small hint that it unlocks on the next level.
+- The preview is a one-time, client-side flag
+  (`courseGameTutorPreviewUsed` in `localStorage`) set the moment the
+  learner sends their first message in that session — not when they merely
+  open the panel. Once set, the badge/button disappear on repeat visits.
+  This is soft (clearing localStorage resets it), same trust model as the
+  rest of the license gating.
+- Finishing the second free level shows **"Unlock all 31 levels →"** instead
+  of a "Next level" button, which leads to a small trial hub (the two free
+  levels + the full pricing block) rather than back into levels 3+.
+- To change which levels are free, or how many, edit `FREE_TRIAL_START_IDX` /
+  `FREE_TRIAL_IDXS` / `TUTOR_PREVIEW_IDX` near the top of the license-gating
+  section in `game.html`.
 
 ## Known limitations (fine for a V1, worth knowing)
 

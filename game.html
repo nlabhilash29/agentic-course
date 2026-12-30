@@ -127,6 +127,27 @@
   .proj-doc-empty{font-size:13.3px; color:var(--muted); font-style:italic;}
   .begin-btn{background:var(--accent); color:#0a0d12; border:none; padding:12px 22px; border-radius:9px; font-weight:700; cursor:pointer; font-size:14px; font-family:inherit;}
   .begin-btn:hover{filter:brightness(1.08);}
+
+  .trial-btn{display:block; width:100%; background:var(--panel2); border:1px solid var(--accent); color:var(--accent); padding:12px 16px; border-radius:10px; font-weight:800; font-size:13.5px; cursor:pointer; font-family:inherit; margin-bottom:22px;}
+  .trial-btn:hover{background:rgba(94,200,168,.12);}
+  .trial-paywall-note{text-align:center; font-size:12.8px; color:var(--muted); margin:18px 0 16px;}
+  .tutor-badge{border:1px solid var(--accent); background:rgba(94,200,168,.08); border-radius:12px; padding:14px 16px; margin-bottom:18px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; text-align:center;}
+  .tutor-badge b{color:var(--accent);}
+  .tutor-badge-text{font-size:13px; line-height:1.55; color:#d7dee6;}
+  .tutor-open-btn{background:var(--accent); border:none; color:#06150f; padding:10px 18px; border-radius:9px; font-weight:800; cursor:pointer; font-size:13px; font-family:inherit; white-space:nowrap;}
+  .tutor-open-btn:hover{filter:brightness(1.08);}
+  .tutor-hint{font-size:12.5px; color:var(--muted); text-align:center; margin-bottom:18px; padding:10px 12px; border:1px dashed var(--border); border-radius:10px;}
+  .tutor-window{max-height:420px; overflow-y:auto; display:flex; flex-direction:column; gap:10px; margin-bottom:14px; padding-right:2px;}
+  .tutor-msg{padding:11px 14px; border-radius:11px; font-size:13.8px; line-height:1.55; max-width:88%;}
+  .tutor-msg.tutor-system{color:var(--muted); font-style:italic; font-size:12.8px; max-width:100%;}
+  .tutor-msg.tutor-assistant{background:var(--panel2); border:1px solid var(--border); align-self:flex-start;}
+  .tutor-msg.tutor-user{background:rgba(94,200,168,.12); border:1px solid var(--accent); align-self:flex-end;}
+  .tutor-input-row{display:flex; gap:8px;}
+  .tutor-input-row input{flex:1; background:var(--bg); border:1px solid var(--border); border-radius:9px; color:var(--text); font-family:inherit; font-size:13.5px; padding:10px 12px;}
+  .tutor-input-row input:focus{outline:none; border-color:var(--accent);}
+  .tutor-input-row button{background:var(--accent); color:#06150f; border:none; padding:10px 18px; border-radius:9px; font-weight:800; cursor:pointer; font-size:13px; font-family:inherit;}
+  .tutor-input-row button:disabled{opacity:.6; cursor:default;}
+  .tutor-status{font-size:12px; color:var(--muted); min-height:16px; margin-top:8px;}
 </style>
 </head>
 <body>
@@ -874,18 +895,20 @@ function masteryDotsHTML(idx){
 
 // ---- License gating ----
 let licenseTier = loadJSON('courseGameLicense', null); // null | 'quiz' | 'full'
+let tutorLicensed = loadJSON('courseGameTutorLicense', false);
 const GUMROAD_QUIZ_URL = "https://abhinl.gumroad.com/l/rgipzc";
 const GUMROAD_FULL_URL = "https://abhinl.gumroad.com/l/aixlku";
 const GUMROAD_TUTOR_URL = "https://abhinl.gumroad.com/l/dlsdum";
 
-function renderPaywall(errorMsg){
-  current = null;
-  const app = document.getElementById('app');
-  app.innerHTML = `<div class="card paywall">
-    <div class="badge">From Zero to Agent</div>
-    <div style="font-size:21px;font-weight:800;margin:6px 0 6px;">The Game</div>
-    <div class="sub" style="margin-bottom:20px;">31 levels across 7 arcs on how real AI agent systems are designed, trained, scaled, and shipped — plus a full hands-on build project.</div>
-    <div class="tier-grid">
+// ---- Free trial (no purchase, no license key) ----
+const FREE_TRIAL_START_IDX = LEVELS.findIndex(l => l.arc === 1);
+const FREE_TRIAL_IDXS = [FREE_TRIAL_START_IDX, FREE_TRIAL_START_IDX + 1];
+const TUTOR_PREVIEW_IDX = FREE_TRIAL_START_IDX + 1; // the 2nd free level only
+let freeTrialMode = false;
+let tutorPreviewUsed = loadJSON('courseGameTutorPreviewUsed', false);
+
+function pricingBlockHTML(){
+  return `<div class="tier-grid">
       <div class="tier-card">
         <div class="tier-name">Quiz Only</div>
         <div class="tier-price">$50 / year</div>
@@ -902,7 +925,66 @@ function renderPaywall(errorMsg){
     <div class="addon-banner">
       <div class="addon-text"><b>+ AI Tutor Mode — $50/yr add-on</b><br>Works with either plan above.<br><br>A personal AI tutor that takes you from wherever you're starting to real mastery — asking questions that make you reason and explain, never just lecturing, until it sticks.</div>
       <a class="tier-buy" href="${GUMROAD_TUTOR_URL}" target="_blank" rel="noopener">Add Tutor Mode</a>
+    </div>`;
+}
+
+function tutorAvailableForLevel(i){
+  if(tutorLicensed) return true;
+  if(freeTrialMode && i === TUTOR_PREVIEW_IDX && !tutorPreviewUsed) return true;
+  return false;
+}
+
+function startFreeTrial(){
+  freeTrialMode = true;
+  renderLevelIntro(FREE_TRIAL_START_IDX);
+}
+
+function renderFreeTrialHub(){
+  current = null;
+  const app = document.getElementById('app');
+  let html = `<div class="card paywall">
+    <div class="badge">Free preview</div>
+    <div style="font-size:21px;font-weight:800;margin:6px 0 6px;">Try before you buy</div>
+    <div class="sub" style="margin-bottom:18px;">Two levels from Arc 1 — including a free AI Tutor Mode session on the second one.</div>
+    <div class="level-grid">`;
+  FREE_TRIAL_IDXS.forEach(i=>{
+    const lvl = LEVELS[i];
+    const isDone = completed.includes(i);
+    const isTutorLevel = i === TUTOR_PREVIEW_IDX;
+    html += `<button class="lvl-btn ${isDone?'done':''}" data-i="${i}">
+      <div class="lvl-num">Level ${i+1}${isTutorLevel?' · 🎓 Tutor preview':''}</div>
+      <div class="lvl-title">${lvl.title}</div>
+      ${isDone?'<div class="lvl-check">\u2713</div>':''}
+    </button>`;
+  });
+  html += `</div>
+    <div class="trial-paywall-note">That's the free preview. Unlock all 31 levels, every arc, and (optionally) AI Tutor Mode on every level below.</div>
+    ${pricingBlockHTML()}
+    <div class="license-form">
+      <div style="font-weight:700;margin-bottom:10px;font-size:13.5px;">Already purchased? Enter your license key</div>
+      <input id="licenseKeyInput" type="text" placeholder="License key from your Gumroad receipt email" autocomplete="off" />
+      <button id="verifyBtn">Unlock</button>
+      <div style="margin-top:10px;font-size:12px;color:var(--muted);">Lost your key? <a href="https://gumroad.com/license-key-lookup" target="_blank" rel="noopener">Look it up here</a> with the email you paid with.</div>
+      <div id="verifyStatus" style="margin-top:8px;font-size:12.5px;color:var(--muted);"></div>
     </div>
+  </div>`;
+  app.innerHTML = html;
+  document.querySelectorAll('#app .level-grid .lvl-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>renderLevelIntro(parseInt(btn.dataset.i)));
+  });
+  document.getElementById('verifyBtn').addEventListener('click', verifyLicense);
+  document.getElementById('licenseKeyInput').addEventListener('keydown', (e)=>{ if(e.key==='Enter') verifyLicense(); });
+}
+
+function renderPaywall(errorMsg){
+  current = null;
+  const app = document.getElementById('app');
+  app.innerHTML = `<div class="card paywall">
+    <div class="badge">From Zero to Agent</div>
+    <div style="font-size:21px;font-weight:800;margin:6px 0 6px;">The Game</div>
+    <div class="sub" style="margin-bottom:20px;">31 levels across 7 arcs on how real AI agent systems are designed, trained, scaled, and shipped — plus a full hands-on build project.</div>
+    <button class="trial-btn" id="tryFreeBtn">▶ Try 2 levels free — including an AI Tutor Mode session</button>
+    ${pricingBlockHTML()}
     <div class="license-form">
       <div style="font-weight:700;margin-bottom:10px;font-size:13.5px;">Already purchased? Enter your license key</div>
       ${errorMsg ? `<div class="license-error">${errorMsg}</div>` : ''}
@@ -912,6 +994,7 @@ function renderPaywall(errorMsg){
       <div id="verifyStatus" style="margin-top:8px;font-size:12.5px;color:var(--muted);"></div>
     </div>
   </div>`;
+  document.getElementById('tryFreeBtn').addEventListener('click', startFreeTrial);
   document.getElementById('verifyBtn').addEventListener('click', verifyLicense);
   document.getElementById('licenseKeyInput').addEventListener('keydown', (e)=>{ if(e.key==='Enter') verifyLicense(); });
 }
@@ -930,9 +1013,16 @@ async function verifyLicense(){
     });
     const data = await res.json();
     if(data.valid){
-      licenseTier = data.tier;
+      licenseTier = data.tier || null;
       saveJSON('courseGameLicense', licenseTier);
-      renderHub();
+      tutorLicensed = !!data.tutor;
+      saveJSON('courseGameTutorLicense', tutorLicensed);
+      if(licenseTier){
+        freeTrialMode = false;
+        renderHub();
+      } else {
+        statusEl.textContent = 'Your Tutor Mode add-on is verified — you\u2019ll also need Quiz Only or Full Course to use it on real levels.';
+      }
     } else {
       statusEl.textContent = data.message || 'That license key didn\u2019t verify against either product. Double-check it and try again.';
     }
@@ -1110,6 +1200,17 @@ function renderHub(){
   });
 }
 
+function tutorBadgeHTML(i){
+  const isPreview = !tutorLicensed;
+  return `<div class="tutor-badge">
+    <div class="tutor-badge-text">
+      <b>${isPreview ? '✨ Free Tutor Mode preview — available on this level only' : '🎓 AI Tutor Mode'}</b><br>
+      ${isPreview ? 'One free Socratic tutoring session, on us. After this, Tutor Mode is a $50/year add-on.' : 'Your tutor is ready whenever you want to work through this level out loud.'}
+    </div>
+    <button class="tutor-open-btn" id="tutorOpenBtn">Try Tutor Mode →</button>
+  </div>`;
+}
+
 function renderLevelIntro(i){
   current = i;
   currentLevelMissed = false;
@@ -1117,6 +1218,8 @@ function renderLevelIntro(i){
   const arcMeta = ARCS[lvl.arc];
   const app = document.getElementById('app');
   const qCount = lvl.questions.length;
+  const tutorHere = tutorAvailableForLevel(i);
+  const showTutorComingHint = freeTrialMode && !tutorLicensed && i === FREE_TRIAL_START_IDX && !tutorPreviewUsed;
   app.innerHTML = `<div class="card">
     <div class="scene-label">Level ${i+1} of ${LEVELS.length} · ${arcLabel(lvl.arc)} — ${arcMeta.name}</div>
     <div class="source-tag">${lvl.source}</div>
@@ -1125,9 +1228,14 @@ function renderLevelIntro(i){
       <div class="theory-label">Quick theory</div>
       ${lvl.theory}
     </div>
+    ${tutorHere ? tutorBadgeHTML(i) : ''}
+    ${showTutorComingHint ? `<div class="tutor-hint">🎓 Free AI Tutor Mode preview unlocks on the next level.</div>` : ''}
     <button class="begin-btn" id="beginBtn">Start ${qCount>1? qCount+' questions':'question'} →</button>
   </div>`;
   document.getElementById('beginBtn').addEventListener('click', ()=>renderQuestion(i,0));
+  if(tutorHere){
+    document.getElementById('tutorOpenBtn').addEventListener('click', ()=>openTutorChat(i));
+  }
 }
 
 function renderQuestion(i, qi){
@@ -1182,9 +1290,11 @@ function onChoose(i, qi, ci){
       mastery[i] = currentLevelMissed ? 2 : 3;
       saveJSON('courseGameMastery', mastery);
     }
-    const hasNextLevel = i < LEVELS.length - 1;
+    const atTrialEnd = freeTrialMode && i === FREE_TRIAL_IDXS[FREE_TRIAL_IDXS.length-1];
+    const hasNextLevel = !atTrialEnd && i < LEVELS.length - 1;
     inner += `<button class="map-btn" id="mapBtn">Back to map</button>`;
     if(hasNextLevel){ inner += `<button class="next-btn" id="nextBtn">Next level →</button>`; }
+    else if(atTrialEnd){ inner += `<button class="next-btn" id="unlockBtn">Unlock all 31 levels →</button>`; }
   } else {
     inner += `<button class="next-btn" id="nextQBtn">Next question →</button>`;
   }
@@ -1192,12 +1302,101 @@ function onChoose(i, qi, ci){
   slot.innerHTML = inner;
 
   if(isLastQ){
-    document.getElementById('mapBtn').addEventListener('click', ()=>maybeReview(renderHub));
+    document.getElementById('mapBtn').addEventListener('click', ()=>maybeReview(()=> freeTrialMode ? renderFreeTrialHub() : renderHub()));
     const nextBtn = document.getElementById('nextBtn');
     if(nextBtn){ nextBtn.addEventListener('click', ()=>maybeReview(()=>renderLevelIntro(i+1))); }
+    const unlockBtn = document.getElementById('unlockBtn');
+    if(unlockBtn){ unlockBtn.addEventListener('click', ()=>maybeReview(renderFreeTrialHub)); }
   } else {
     document.getElementById('nextQBtn').addEventListener('click', ()=>renderQuestion(i, qi+1));
   }
+}
+
+// ---- AI Tutor Mode (Socratic chat, scoped to one level) ----
+let tutorMessages = [];
+let tutorSending = false;
+
+function openTutorChat(i){
+  tutorMessages = [];
+  renderTutorChat(i, true);
+}
+
+function renderTutorChat(i, isFresh){
+  current = i;
+  const lvl = LEVELS[i];
+  const isPreview = !tutorLicensed;
+  const app = document.getElementById('app');
+  let html = `<div class="card tutor-card">
+    <div class="scene-label">🎓 AI Tutor Mode${isPreview ? ' · free preview' : ''} — ${lvl.title}</div>
+    <div class="tutor-window" id="tutorWindow">`;
+  if(tutorMessages.length===0){
+    html += `<div class="tutor-msg tutor-system">Starting a Socratic session on "${lvl.title}"\u2026 the tutor will open with a question in a moment.</div>`;
+  }
+  tutorMessages.forEach(m=>{
+    html += `<div class="tutor-msg ${m.role==='user'?'tutor-user':'tutor-assistant'}">${m.content.replace(/</g,'&lt;')}</div>`;
+  });
+  html += `</div>
+    <div class="tutor-input-row">
+      <input id="tutorInput" type="text" placeholder="Type your answer or question..." autocomplete="off" />
+      <button id="tutorSendBtn">Send</button>
+    </div>
+    <div id="tutorStatus" class="tutor-status"></div>
+    <div class="btn-row"><button class="map-btn" id="tutorBackBtn">← Back to level</button></div>
+  </div>`;
+  app.innerHTML = html;
+  document.getElementById('tutorBackBtn').addEventListener('click', ()=>renderLevelIntro(i));
+  document.getElementById('tutorSendBtn').addEventListener('click', ()=>sendTutorMessage(i));
+  document.getElementById('tutorInput').addEventListener('keydown', (e)=>{ if(e.key==='Enter') sendTutorMessage(i); });
+  const win = document.getElementById('tutorWindow');
+  win.scrollTop = win.scrollHeight;
+  setTutorBusy(tutorSending);
+  if(isFresh) callTutorAPI(i, true);
+}
+
+function setTutorBusy(busy){
+  const sendBtn = document.getElementById('tutorSendBtn');
+  const statusEl = document.getElementById('tutorStatus');
+  if(sendBtn) sendBtn.disabled = busy;
+  if(statusEl) statusEl.textContent = busy ? 'Tutor is thinking...' : '';
+}
+
+async function sendTutorMessage(i){
+  const inputEl = document.getElementById('tutorInput');
+  const text = inputEl.value.trim();
+  if(!text || tutorSending) return;
+  inputEl.value = '';
+  tutorMessages.push({role:'user', content:text});
+  if(!tutorLicensed && i === TUTOR_PREVIEW_IDX && !tutorPreviewUsed){
+    tutorPreviewUsed = true;
+    saveJSON('courseGameTutorPreviewUsed', true);
+  }
+  renderTutorChat(i, false);
+  await callTutorAPI(i, false);
+}
+
+async function callTutorAPI(i, isKickoff){
+  const lvl = LEVELS[i];
+  tutorSending = true;
+  setTutorBusy(true);
+  try{
+    const res = await fetch('/api/tutor-chat', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        levelTitle: lvl.title,
+        levelConcept: lvl.concept,
+        levelTheory: lvl.theory.replace(/<[^>]+>/g,' '),
+        messages: tutorMessages,
+        kickoff: isKickoff
+      })
+    });
+    const data = await res.json();
+    tutorMessages.push({role:'assistant', content: data.reply || data.message || "Sorry — I couldn't reach the tutor just now. Try again in a moment."});
+  }catch(e){
+    tutorMessages.push({role:'assistant', content:"Sorry — I couldn't reach the tutor just now. Try again in a moment."});
+  }
+  tutorSending = false;
+  renderTutorChat(i, false);
 }
 
 function renderProjectDoc(){

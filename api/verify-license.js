@@ -12,9 +12,9 @@
 //   GUMROAD_PRODUCT_ID_QUIZ  - the "Quiz Only" product's permalink or product_id
 //   GUMROAD_PRODUCT_ID_FULL  - the "Full Course" product's permalink or product_id
 //   GUMROAD_PRODUCT_ID_TUTOR - the "AI Tutor Mode" add-on product's permalink or
-//                              product_id (optional for now - Tutor Mode's own
-//                              backend isn't built yet, but this lets the key
-//                              be checked once it is)
+//                              product_id (optional - if unset, tutor license
+//                              checks always come back false, and the course
+//                              tier checks below still work fine without it)
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -30,6 +30,7 @@ export default async function handler(req, res) {
 
   const quizProductId = process.env.GUMROAD_PRODUCT_ID_QUIZ;
   const fullProductId = process.env.GUMROAD_PRODUCT_ID_FULL;
+  const tutorProductId = process.env.GUMROAD_PRODUCT_ID_TUTOR;
 
   if (!quizProductId || !fullProductId) {
     res.status(500).json({
@@ -64,22 +65,24 @@ export default async function handler(req, res) {
     }
   }
 
-  // Check the higher tier first so a key valid for both (shouldn't normally
-  // happen, since they're different products) resolves to the better one.
-  const isFull = await checkProduct(fullProductId);
-  if (isFull) {
-    res.status(200).json({ valid: true, tier: 'full' });
+  // Check all three products in parallel - a key only ever matches one
+  // (they're separate Gumroad products), but a learner may hold a course
+  // key and a separate Tutor Mode add-on key, so both get reported back.
+  const [isFull, isQuiz, isTutor] = await Promise.all([
+    checkProduct(fullProductId),
+    checkProduct(quizProductId),
+    tutorProductId ? checkProduct(tutorProductId) : Promise.resolve(false)
+  ]);
+
+  const tier = isFull ? 'full' : (isQuiz ? 'quiz' : null);
+
+  if (!tier && !isTutor) {
+    res.status(200).json({
+      valid: false,
+      message: 'That license key did not verify against any product. Double-check it and try again.'
+    });
     return;
   }
 
-  const isQuiz = await checkProduct(quizProductId);
-  if (isQuiz) {
-    res.status(200).json({ valid: true, tier: 'quiz' });
-    return;
-  }
-
-  res.status(200).json({
-    valid: false,
-    message: 'That license key did not verify against either product. Double-check it and try again.'
-  });
+  res.status(200).json({ valid: true, tier, tutor: isTutor });
 }
