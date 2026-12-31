@@ -197,6 +197,23 @@ of the 7 Arc 6 standalone tasks needed the menu made explicit —
 concrete levers/options in `explain` (`architectureShape` already named
 its two options and needed no change).
 
+### AI Tutor Mode UX (inline, per-question)
+
+Tutor Mode is no longer a separate screen. Every quiz question and every
+TicketPilot project task (all 30 free-text tasks, not just the quiz side)
+has its own "🎓 Ask tutor" pill that opens an inline chat scoped to that
+one question/task (fresh session each time; it gets the exact
+prompt/options, and is instructed to never reveal the correct answer).
+The pill only renders when `tutorLicensed` is true — project blocks
+already require the Full Course tier, so this never shows for Quiz Only,
+and "Get feedback" (the actual AI evaluation on every task) works
+identically with or without the Tutor add-on. That's the deliberate
+design: Tutor Mode is a guide for people who bought it, not a gate in
+front of seeing whether you got something right — quiz questions always
+reveal the correct choice + explanation on selection regardless of
+license, and project tasks always get AI feedback on "Get feedback"
+regardless of license.
+
 ### Testing note
 
 `game.html` currently has a `TEMP_TEST_FULL_ACCESS = true` flag near

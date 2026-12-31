@@ -1261,8 +1261,10 @@ function renderHub(){
             <div class="feedback-row">
               <button class="feedback-btn" data-block="${block.id}" data-task="${t.key}">Get feedback \u2192</button>
               <span class="feedback-status" id="fstatus-${block.id}-${t.key}"></span>
+              ${tutorLicensed ? `<button class="ask-tutor-pill" data-id="${projTutorScopeId(block.id, t.key)}" data-block="${block.id}" data-task="${t.key}">🎓 Ask tutor</button>` : ''}
             </div>
-            <div id="feedback-${block.id}-${t.key}">${fb ? feedbackCardHTML(fb) : ''}</div>`;
+            <div id="feedback-${block.id}-${t.key}">${fb ? feedbackCardHTML(fb) : ''}</div>
+            <div id="tutorSlot-${projTutorScopeId(block.id, t.key)}"></div>`;
           });
           html += `
             <div class="save-row">
@@ -1283,8 +1285,10 @@ function renderHub(){
             <div class="feedback-row">
               <button class="feedback-btn" data-block="${block.id}">Get feedback \u2192</button>
               <span class="feedback-status" id="fstatus-${block.id}"></span>
+              ${tutorLicensed ? `<button class="ask-tutor-pill" data-id="${projTutorScopeId(block.id, null)}" data-block="${block.id}">🎓 Ask tutor</button>` : ''}
             </div>
             <div id="feedback-${block.id}">${fb ? feedbackCardHTML(fb) : ''}</div>
+            <div id="tutorSlot-${projTutorScopeId(block.id, null)}"></div>
             <div class="save-row">
               <button class="save-btn" data-block="${block.id}">Save</button>
               <span class="saved-tag" id="saved-${block.id}">Saved</span>
@@ -1332,6 +1336,9 @@ function renderHub(){
   });
   document.querySelectorAll('.feedback-btn').forEach(btn=>{
     btn.addEventListener('click', ()=>requestProjectFeedback(btn.dataset.block, btn.dataset.task || null));
+  });
+  document.querySelectorAll('.ask-tutor-pill[data-block]').forEach(btn=>{
+    btn.addEventListener('click', ()=>toggleProjectTutor(btn.dataset.block, btn.dataset.task || null));
   });
 }
 
@@ -1616,6 +1623,134 @@ async function callTutorAPI(i, qi, q, isKickoff){
   }
   tutorSending = false;
   renderTutorPanel(i, qi, q);
+}
+
+// ---- AI Tutor Mode, scoped to a single TicketPilot project task ----
+// Licensed Full Course + Tutor add-on only — project blocks already require
+// the Full Course tier, so this pill never shows for the Quiz Only tier, and
+// "Get feedback" (the actual evaluation) works identically with or without
+// the tutor add-on, so the $50/$100-without-tutor audience isn't blocked out
+// of seeing where they stand.
+let projTutorMessages = [];
+let projTutorSending = false;
+let projTutorScope = null; // {id, title, contextText, questionText}
+
+function projTutorScopeId(blockId, taskKey){
+  return taskKey ? blockId+'__'+taskKey : blockId;
+}
+
+function toggleProjectTutor(blockId, taskKey){
+  const id = projTutorScopeId(blockId, taskKey);
+  if(projTutorScope && projTutorScope.id === id){
+    closeProjTutorPanel();
+    return;
+  }
+  if(projTutorScope) closeProjTutorPanel();
+  const block = PROJECT_BLOCKS.find(b=>b.id===blockId);
+  if(!block) return;
+  const task = taskKey ? block.tasks.find(t=>t.key===taskKey) : null;
+  const explain = task ? task.explain : block.explain;
+  const promptText = task ? task.prompt : block.task;
+  const contextText = `${block.narrative}${explain ? '\n\n'+explain : ''}`.replace(/<[^>]+>/g,' ');
+  projTutorScope = {
+    id,
+    title: (task ? task.label : block.title).replace(/<[^>]+>/g,' '),
+    contextText,
+    questionText: String(promptText||'').replace(/<[^>]+>/g,' ')
+  };
+  projTutorMessages = [];
+  const btn = document.querySelector(`.ask-tutor-pill[data-id="${id}"]`);
+  if(btn){ btn.textContent = 'Hide tutor'; btn.classList.add('open'); }
+  renderProjTutorPanel();
+  callProjTutorAPI(true);
+}
+
+function closeProjTutorPanel(){
+  if(!projTutorScope) return;
+  const slot = document.getElementById('tutorSlot-'+projTutorScope.id);
+  if(slot) slot.innerHTML = '';
+  const btn = document.querySelector(`.ask-tutor-pill[data-id="${projTutorScope.id}"]`);
+  if(btn){ btn.textContent = '🎓 Ask tutor'; btn.classList.remove('open'); }
+  projTutorScope = null;
+}
+
+function renderProjTutorPanel(){
+  if(!projTutorScope) return;
+  const slot = document.getElementById('tutorSlot-'+projTutorScope.id);
+  if(!slot) return;
+  let html = `<div class="card tutor-card" style="margin-top:10px;">
+    <div class="question-header">
+      <div class="scene-label" style="margin-bottom:0;">🎓 AI Tutor — ${projTutorScope.title}</div>
+      <button class="tutor-panel-close" id="projTutorCloseBtn" title="Close">✕</button>
+    </div>
+    <div class="tutor-window" id="projTutorWindow">`;
+  if(projTutorMessages.length===0){
+    html += `<div class="tutor-msg tutor-system">Starting a Socratic session on this task\u2026 the tutor will open with a question in a moment.</div>`;
+  }
+  projTutorMessages.forEach(m=>{
+    html += `<div class="tutor-msg ${m.role==='user'?'tutor-user':'tutor-assistant'}">${m.content.replace(/</g,'&lt;')}</div>`;
+  });
+  html += `</div>
+    <div class="tutor-input-row">
+      <input id="projTutorInput" type="text" placeholder="Type your answer or question..." autocomplete="off" />
+      <button id="projTutorSendBtn">Send</button>
+    </div>
+    <div id="projTutorStatus" class="tutor-status"></div>
+  </div>`;
+  slot.innerHTML = html;
+  document.getElementById('projTutorCloseBtn').addEventListener('click', closeProjTutorPanel);
+  document.getElementById('projTutorSendBtn').addEventListener('click', sendProjTutorMessage);
+  document.getElementById('projTutorInput').addEventListener('keydown', (e)=>{ if(e.key==='Enter') sendProjTutorMessage(); });
+  const win = document.getElementById('projTutorWindow');
+  win.scrollTop = win.scrollHeight;
+  setProjTutorBusy(projTutorSending);
+}
+
+function setProjTutorBusy(busy){
+  const sendBtn = document.getElementById('projTutorSendBtn');
+  const statusEl = document.getElementById('projTutorStatus');
+  if(sendBtn) sendBtn.disabled = busy;
+  if(statusEl) statusEl.textContent = busy ? 'Tutor is thinking...' : '';
+}
+
+async function sendProjTutorMessage(){
+  if(!projTutorScope) return;
+  const inputEl = document.getElementById('projTutorInput');
+  const text = inputEl.value.trim();
+  if(!text || projTutorSending) return;
+  inputEl.value = '';
+  projTutorMessages.push({role:'user', content:text});
+  renderProjTutorPanel();
+  await callProjTutorAPI(false);
+}
+
+async function callProjTutorAPI(isKickoff){
+  if(!projTutorScope) return;
+  const scope = projTutorScope;
+  projTutorSending = true;
+  setProjTutorBusy(true);
+  try{
+    const res = await fetch('/api/tutor-chat', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        levelTitle: scope.title,
+        levelConcept: 'Hands-on TicketPilot project task',
+        levelTheory: scope.contextText,
+        questionPrompt: scope.questionText,
+        messages: projTutorMessages,
+        kickoff: isKickoff
+      })
+    });
+    const data = await res.json();
+    projTutorMessages.push({role:'assistant', content: data.reply || data.message || "Sorry — I couldn't reach the tutor just now. Try again in a moment."});
+  }catch(e){
+    projTutorMessages.push({role:'assistant', content:"Sorry — I couldn't reach the tutor just now. Try again in a moment."});
+  }
+  projTutorSending = false;
+  // Only re-render if the scope is still the one this call was for (user
+  // may have closed the panel or opened a different task while this was in flight).
+  if(projTutorScope && projTutorScope.id === scope.id) renderProjTutorPanel();
 }
 
 function renderProjectDoc(){
