@@ -154,6 +154,7 @@
   .question-layout{display:flex; align-items:flex-start; gap:18px;}
   .question-main{flex:1; min-width:0;}
   .tutor-side-panel{flex:0 0 380px; max-width:380px; position:sticky; top:16px;}
+  .tutor-side-panel:empty{display:none;} /* reserves no width until the tutor panel actually has content */
   .tutor-side-panel .card{margin-bottom:0;}
   .tutor-side-panel .tutor-window{max-height:340px;}
   @media (max-width:900px){
@@ -1055,8 +1056,9 @@ function startFreeTrial(){
   renderQuestion(FREE_TRIAL_START_IDX, 0);
 }
 
-function renderFreeTrialHub(){
+function renderFreeTrialHub(fromPopState){
   current = null;
+  if(!fromPopState) navPush({view:'freeTrialHub'});
   const app = document.getElementById('app');
   let html = `<div class="card paywall">
     <div class="badge">Free preview</div>
@@ -1092,8 +1094,9 @@ function renderFreeTrialHub(){
   document.getElementById('licenseKeyInput').addEventListener('keydown', (e)=>{ if(e.key==='Enter') verifyLicense(); });
 }
 
-function renderPaywall(errorMsg){
+function renderPaywall(errorMsg, fromPopState){
   current = null;
+  if(!fromPopState) navPush({view:'paywall'});
   const app = document.getElementById('app');
   app.innerHTML = `<div class="card paywall">
     <div class="badge">From Zero to Agent</div>
@@ -1193,8 +1196,9 @@ function draftBlock5(){
   return parts.length ? parts.join('\n\n') : '';
 }
 
-function renderHub(){
+function renderHub(fromPopState){
   current = null;
+  if(!fromPopState) navPush({view:'hub'});
   const app = document.getElementById('app');
   const total = LEVELS.length;
   const doneCount = completed.length;
@@ -1313,7 +1317,7 @@ function renderHub(){
     btn.addEventListener('click', ()=>renderQuestion(parseInt(btn.dataset.i), 0));
   });
   const projNavBtnEl = document.getElementById('projNavBtn');
-  if(projNavBtnEl) projNavBtnEl.addEventListener('click', renderProjectDoc);
+  if(projNavBtnEl) projNavBtnEl.addEventListener('click', ()=>renderProjectDoc());
   document.querySelectorAll('.save-btn').forEach(btn=>{
     btn.addEventListener('click', ()=>{
       const blockId = btn.dataset.block;
@@ -1418,8 +1422,9 @@ function ticketPilotToolsDiagramHTML(){
   </div>`;
 }
 
-function renderQuestion(i, qi){
+function renderQuestion(i, qi, fromPopState){
   current = i;
+  if(!fromPopState) navPush({view:'question', i, qi});
   if(qi===0) currentLevelMissed = false;
   // Every question gets its own, fresh tutor scope — opening a different
   // question starts a new Socratic session rather than carrying one over.
@@ -1753,8 +1758,9 @@ async function callProjTutorAPI(isKickoff){
   if(projTutorScope && projTutorScope.id === scope.id) renderProjTutorPanel();
 }
 
-function renderProjectDoc(){
+function renderProjectDoc(fromPopState){
   current = null;
+  if(!fromPopState) navPush({view:'projectDoc'});
   const app = document.getElementById('app');
   let html = `<div class="card">
     <div class="scene-label">TicketPilot \u2014 your running project</div>
@@ -1783,8 +1789,32 @@ function renderProjectDoc(){
   });
   html += `<div class="btn-row"><button class="map-btn" id="backBtn">Back to map</button></div></div>`;
   app.innerHTML = html;
-  document.getElementById('backBtn').addEventListener('click', renderHub);
+  document.getElementById('backBtn').addEventListener('click', ()=>renderHub());
 }
+
+// ---- Back/forward navigation ----
+// Every screen pushes a small state descriptor so the browser's own
+// Back button steps through the game's screens instead of leaving the
+// page. The very first render of a session replaces (rather than
+// pushes) the current history entry, so Back from it still goes to
+// wherever the person actually came from.
+function navPush(state){
+  try{
+    if(history.state) history.pushState(state, '', '#'+state.view);
+    else history.replaceState(state, '', '#'+state.view);
+  }catch(e){}
+}
+window.addEventListener('popstate', (e)=>{
+  const state = e.state;
+  if(!state) return; // nothing of ours to restore — let the browser leave normally
+  switch(state.view){
+    case 'paywall': renderPaywall(undefined, true); break;
+    case 'freeTrialHub': renderFreeTrialHub(true); break;
+    case 'hub': renderHub(true); break;
+    case 'question': renderQuestion(state.i, state.qi, true); break;
+    case 'projectDoc': renderProjectDoc(true); break;
+  }
+});
 
 if(licenseTier === 'quiz' || licenseTier === 'full'){
   renderHub();
