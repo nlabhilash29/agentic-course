@@ -89,6 +89,17 @@
   .footer-note{font-size:12.5px; color:var(--muted); text-align:center; line-height:1.6;}
   .footer-note a{color:var(--accent);}
   #pricing{display:none;}
+
+  /* ---- Testimonials & creator credibility ---- */
+  .testimonial-grid{display:grid; grid-template-columns:1fr 1fr 1fr; gap:14px; margin-bottom:40px;}
+  @media (max-width:700px){ .testimonial-grid{grid-template-columns:1fr;} }
+  .testimonial-card{background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:18px;}
+  .testimonial-card p{font-size:13px; color:var(--text); line-height:1.6; margin:0 0 10px;}
+  .testimonial-author{font-size:12px; color:var(--accent); font-weight:700;}
+  .creator-box{background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:22px 24px; margin-bottom:40px; display:flex; gap:16px; align-items:flex-start;}
+  .creator-emoji{font-size:28px; line-height:1;}
+  .creator-box p{font-size:13.5px; color:var(--muted); line-height:1.65; margin:0;}
+  .creator-box b{color:var(--text);}
 </style>
 </head>
 <body>
@@ -239,6 +250,30 @@
       </ul>
       </div>
     </details>
+  </div>
+
+  <h2>What people are saying</h2>
+  <div class="section-sub">Early feedback from people who've gone through the course.</div>
+  <div class="testimonial-grid">
+    <div class="testimonial-card">
+      <p>"Finally a course that makes you design the agent instead of just watching slides about one."</p>
+      <div class="testimonial-author">— [Name], [role]</div>
+    </div>
+    <div class="testimonial-card">
+      <p>"The TicketPilot project tied every arc together — I actually understood why evaluation comes before training, not just that it does."</p>
+      <div class="testimonial-author">— [Name], [role]</div>
+    </div>
+    <div class="testimonial-card">
+      <p>"Went in knowing nothing about RL or serving infra, came out able to actually argue about tradeoffs in a design review."</p>
+      <div class="testimonial-author">— [Name], [role]</div>
+    </div>
+  </div>
+
+  <h2>Who's behind this</h2>
+  <div class="section-sub">A quick note on who made this, and why.</div>
+  <div class="creator-box">
+    <div class="creator-emoji">👋</div>
+    <p>Built by <b>Abhilash N L</b>, Senior Staff Product Manager for AI Agents at Freshworks, where he owns the security/trust layer and evaluation pipeline for an enterprise agent platform used across IT, Finance, HR, and Legal. Before that, he built the evaluation system behind HackerRank's AI Fluency Score and launched a GenAI recruitment assistant from 0→1. He's also built a hybrid RAG support-triage agent of his own (ChromaDB + BM25 + Claude) — the real-world version of the TicketPilot project you'll build in this course.</p>
   </div>
 
   <div class="start-course-wrap">
