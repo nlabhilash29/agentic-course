@@ -145,7 +145,7 @@ no placeholders left to swap in.
 
 ## Hand-holding on the TicketPilot project blocks
 
-Each of the 12 project blocks (27 individual tasks total) now has two layers
+Each of the 12 project blocks (30 individual tasks total) now has two layers
 of support beyond the original narrative + prompt, so a learner isn't just
 handed instructions and left to figure it out alone:
 
@@ -178,6 +178,24 @@ releasing weights publicly (tokenizer choice, data curation, architecture
 shape incl. MoE, architecture/optimizer pairing, custom kernels, scaling the
 training harness, open-weight guardrails) — so the throughline stays intact
 rather than bending TicketPilot's own story to cover them.
+
+### Self-contained question rule
+
+Every free-text task's `explain` field must give the learner everything
+needed to attempt an answer — either a fact already taught in that arc's
+quiz theory, or a concrete, named menu of options restated right there —
+never something that assumes unstated knowledge of "the system" (an
+API surface, an architecture, a technique) the learner was never shown.
+`contextSpec`-style tasks that ask the learner to *design* something from
+taught concepts are exempt (there's no external menu to restate); tasks
+that ask the learner to *choose among options* always restate the options.
+Audited 2026-12-31: all 23 TicketPilot-block tasks already named their
+concrete facts/options inline (block narratives + per-task `explain`); 6
+of the 7 Arc 6 standalone tasks needed the menu made explicit —
+`tokenizerChoice`, `dataCuration`, `customKernels`, `archOptimizer`,
+`trainingHarness`, and `openWeightGuardrails` were rewritten to name their
+concrete levers/options in `explain` (`architectureShape` already named
+its two options and needed no change).
 
 ### Testing note
 
