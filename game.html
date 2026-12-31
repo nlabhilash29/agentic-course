@@ -149,18 +149,6 @@
   .tutor-input-row button:disabled{opacity:.6; cursor:default;}
   .tutor-status{font-size:12px; color:var(--muted); min-height:16px; margin-top:8px;}
 
-  /* ---- Inline per-question tutor panel ---- */
-  .wrap-wide{max-width:1180px;}
-  .question-layout{display:flex; align-items:flex-start; gap:18px;}
-  .question-main{flex:1; min-width:0;}
-  .tutor-side-panel{flex:0 0 380px; max-width:380px; position:sticky; top:16px;}
-  .tutor-side-panel:empty{display:none;} /* reserves no width until the tutor panel actually has content */
-  .tutor-side-panel .card{margin-bottom:0;}
-  .tutor-side-panel .tutor-window{max-height:340px;}
-  @media (max-width:900px){
-    .question-layout{flex-direction:column;}
-    .tutor-side-panel{flex:1 1 auto; max-width:100%; width:100%; position:static;}
-  }
   .question-header{display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:6px;}
   .ask-tutor-pill{background:var(--panel2); border:1px solid var(--accent); color:var(--accent); padding:8px 14px; border-radius:999px; font-weight:800; cursor:pointer; font-size:12.5px; font-family:inherit; white-space:nowrap;}
   .ask-tutor-pill:hover{background:rgba(94,200,168,.12);}
@@ -1020,7 +1008,12 @@ const GUMROAD_TUTOR_URL = "https://abhinl.gumroad.com/l/dlsdum";
 // ---- Free trial (no purchase, no license key) ----
 const FREE_TRIAL_START_IDX = LEVELS.findIndex(l => l.arc === 1);
 const FREE_TRIAL_IDXS = [FREE_TRIAL_START_IDX, FREE_TRIAL_START_IDX + 1];
-const TUTOR_PREVIEW_IDX = FREE_TRIAL_START_IDX + 1; // the 2nd free level only
+// Tutor Mode only lives on project tasks, so the free-trial sample of it has
+// to be a real project task, not a quiz question — this is the one task used
+// for that one-time preview (the Block 1 opener: TicketPilot's one job it must
+// never get wrong). Picked for being foundational and approachable as a demo.
+const TRIAL_PROJECT_BLOCK_ID = "block1";
+const TRIAL_PROJECT_TASK_KEY = "mustNeverWrong";
 let freeTrialMode = false;
 let tutorPreviewUsed = loadJSON('courseGameTutorPreviewUsed', false);
 
@@ -1045,12 +1038,6 @@ function pricingBlockHTML(){
     </div>`;
 }
 
-function tutorAvailableForLevel(i){
-  if(tutorLicensed) return true;
-  if(freeTrialMode && i === TUTOR_PREVIEW_IDX && !tutorPreviewUsed) return true;
-  return false;
-}
-
 function startFreeTrial(){
   freeTrialMode = true;
   renderQuestion(FREE_TRIAL_START_IDX, 0);
@@ -1063,20 +1050,23 @@ function renderFreeTrialHub(fromPopState){
   let html = `<div class="card paywall">
     <div class="badge">Free preview</div>
     <div style="font-size:21px;font-weight:800;margin:6px 0 6px;">Try before you buy</div>
-    <div class="sub" style="margin-bottom:18px;">Two levels from Arc 1 — including a free AI Tutor Mode session on the second one.</div>
+    <div class="sub" style="margin-bottom:18px;">Two levels from Arc 1, plus a real hands-on TicketPilot task with a free AI Tutor Mode session.</div>
     <div class="level-grid">`;
   FREE_TRIAL_IDXS.forEach(i=>{
     const lvl = LEVELS[i];
     const isDone = completed.includes(i);
-    const isTutorLevel = i === TUTOR_PREVIEW_IDX;
     html += `<button class="lvl-btn ${isDone?'done':''}" data-i="${i}">
-      <div class="lvl-num">Level ${i+1}${isTutorLevel?' · 🎓 Tutor preview':''}</div>
+      <div class="lvl-num">Level ${i+1}</div>
       <div class="lvl-title">${lvl.title}</div>
       ${isDone?'<div class="lvl-check">\u2713</div>':''}
     </button>`;
   });
+  html += `<button class="lvl-btn" id="trialProjectPreviewBtn">
+      <div class="lvl-num">🎓 Tutor preview</div>
+      <div class="lvl-title">A real TicketPilot project task</div>
+    </button>`;
   html += `</div>
-    <div class="trial-paywall-note">That's the free preview. Unlock all 31 levels, every arc, and (optionally) AI Tutor Mode on every level below.</div>
+    <div class="trial-paywall-note">That's the free preview. Unlock all 31 levels, every arc, all project blocks, and (optionally) AI Tutor Mode on every project task below.</div>
     ${pricingBlockHTML()}
     <div class="license-form">
       <div style="font-weight:700;margin-bottom:10px;font-size:13.5px;">Already purchased? Enter your license key</div>
@@ -1087,11 +1077,52 @@ function renderFreeTrialHub(fromPopState){
     </div>
   </div>`;
   app.innerHTML = html;
-  document.querySelectorAll('#app .level-grid .lvl-btn').forEach(btn=>{
+  document.querySelectorAll('#app .level-grid .lvl-btn[data-i]').forEach(btn=>{
     btn.addEventListener('click', ()=>renderQuestion(parseInt(btn.dataset.i), 0));
   });
+  document.getElementById('trialProjectPreviewBtn').addEventListener('click', ()=>renderTrialProjectPreview());
   document.getElementById('verifyBtn').addEventListener('click', verifyLicense);
   document.getElementById('licenseKeyInput').addEventListener('keydown', (e)=>{ if(e.key==='Enter') verifyLicense(); });
+}
+
+function renderTrialProjectPreview(fromPopState){
+  current = null;
+  if(!fromPopState) navPush({view:'trialProjectPreview'});
+  const app = document.getElementById('app');
+  const block = PROJECT_BLOCKS.find(b=>b.id===TRIAL_PROJECT_BLOCK_ID);
+  const task = block.tasks.find(t=>t.key===TRIAL_PROJECT_TASK_KEY);
+  const savedObj = (projectAnswers[block.id] && typeof projectAnswers[block.id]==='object') ? projectAnswers[block.id] : {};
+  const val = savedObj[task.key] || '';
+  const id = projTutorScopeId(block.id, task.key);
+  app.innerHTML = `<div class="card">
+    <div class="scene-label">🎓 Free Tutor Mode preview — one real TicketPilot project task</div>
+    <div class="project-narrative">${block.narrative}</div>
+    <div class="project-task">${task.label}</div>
+    <div class="task-explain">${task.explain}</div>
+    <div style="font-size:12.8px;color:#b7c1cd;margin-bottom:8px;">${task.prompt}</div>
+    <textarea class="project-input" id="trialProjInput" placeholder="${task.placeholder}">${val}</textarea>
+    <div class="feedback-row">
+      <button class="save-btn" id="trialProjSaveBtn">Save</button>
+      <span class="saved-tag" id="trialProjSavedTag">Saved</span>
+      ${tutorPreviewUsed ? '' : `<button class="ask-tutor-pill" data-id="${id}" data-block="${block.id}" data-task="${task.key}">🎓 Ask tutor</button>`}
+    </div>
+    <div id="tutorSlot-${id}"></div>
+    ${tutorPreviewUsed
+      ? `<div class="tutor-hint" style="margin-top:14px;">You've used your free Tutor Mode session. Add Tutor Mode ($50/yr) to use it on every project task.</div>`
+      : `<div class="tutor-hint" style="margin-top:14px;">This is one of 30 real hands-on project tasks in the Full Course. After this one free session, AI Tutor Mode is a $50/year add-on.</div>`}
+  </div>`;
+  document.getElementById('trialProjSaveBtn').addEventListener('click', ()=>{
+    const obj = (projectAnswers[block.id] && typeof projectAnswers[block.id]==='object') ? projectAnswers[block.id] : {};
+    obj[task.key] = document.getElementById('trialProjInput').value;
+    projectAnswers[block.id] = obj;
+    saveJSON('courseGameProject', projectAnswers);
+    const tag = document.getElementById('trialProjSavedTag');
+    tag.classList.add('show');
+    setTimeout(()=>tag.classList.remove('show'), 1600);
+  });
+  if(!tutorPreviewUsed){
+    document.querySelector(`.ask-tutor-pill[data-id="${id}"]`).addEventListener('click', ()=>toggleProjectTutor(block.id, task.key));
+  }
 }
 
 function renderPaywall(errorMsg, fromPopState){
@@ -1102,7 +1133,7 @@ function renderPaywall(errorMsg, fromPopState){
     <div class="badge">From Zero to Agent</div>
     <div style="font-size:21px;font-weight:800;margin:6px 0 6px;">The Game</div>
     <div class="sub" style="margin-bottom:20px;">31 levels across 7 arcs on how real AI agent systems are designed, trained, scaled, and shipped — plus a full hands-on build project.</div>
-    <button class="trial-btn" id="tryFreeBtn">▶ Try 2 levels free — including an AI Tutor Mode session</button>
+    <button class="trial-btn" id="tryFreeBtn">▶ Try 2 levels free — plus a project task with an AI Tutor Mode session</button>
     ${pricingBlockHTML()}
     <div class="license-form">
       <div style="font-weight:700;margin-bottom:10px;font-size:13.5px;">Already purchased? Enter your license key</div>
@@ -1426,22 +1457,15 @@ function renderQuestion(i, qi, fromPopState){
   current = i;
   if(!fromPopState) navPush({view:'question', i, qi});
   if(qi===0) currentLevelMissed = false;
-  // Every question gets its own, fresh tutor scope — opening a different
-  // question starts a new Socratic session rather than carrying one over.
-  tutorPanelOpen = false;
-  tutorMessages = [];
   const lvl = LEVELS[i];
   const arcMeta = ARCS[lvl.arc];
   const q = lvl.questions[qi];
   const app = document.getElementById('app');
-  const tutorHere = tutorAvailableForLevel(i);
-  const showTutorComingHint = freeTrialMode && !tutorLicensed && i === FREE_TRIAL_START_IDX && !tutorPreviewUsed && qi===0;
   let main = `<div class="card">
     <div class="scene-label">Level ${i+1} of ${LEVELS.length} · ${arcLabel(lvl.arc)} — ${arcMeta.name}</div>
     ${qi===0 ? `<div class="source-tag">${lvl.source}</div>` : ''}
     <div class="question-header">
       <div style="font-size:19px; font-weight:700;">${lvl.title}</div>
-      ${tutorHere ? `<button class="ask-tutor-pill" id="tutorToggleBtn">🎓 Ask tutor</button>` : ''}
     </div>`;
   if(qi===0){
     main += `<div class="theory-box">
@@ -1449,11 +1473,6 @@ function renderQuestion(i, qi, fromPopState){
       ${lvl.theory}
     </div>
     ${lvl.diagram==='ticketpilotTools' ? ticketPilotToolsDiagramHTML() : ''}`;
-  }
-  if(showTutorComingHint){
-    main += `<div class="tutor-hint">🎓 Free AI Tutor Mode preview unlocks on the next level.</div>`;
-  } else if(tutorHere && !tutorLicensed){
-    main += `<div class="tutor-hint">✨ Free Tutor Mode preview — available on this level only. After this it's a $50/year add-on.</div>`;
   }
   if(lvl.questions.length>1){
     main += `<div class="q-progress">Question ${qi+1} of ${lvl.questions.length}</div>`;
@@ -1465,17 +1484,10 @@ function renderQuestion(i, qi, fromPopState){
   });
   main += `</div><div id="feedbackSlot"></div></div>`;
 
-  app.innerHTML = `<div class="question-layout">
-    <div class="question-main">${main}</div>
-    <div class="tutor-side-panel" id="tutorPanelSlot"></div>
-  </div>`;
-  document.querySelector('.wrap').classList.remove('wrap-wide');
+  app.innerHTML = main;
   document.querySelectorAll('#choices button').forEach(btn=>{
     btn.addEventListener('click', ()=>onChoose(i, qi, parseInt(btn.dataset.ci)));
   });
-  if(tutorHere){
-    document.getElementById('tutorToggleBtn').addEventListener('click', ()=>toggleTutorPanel(i, qi, q));
-  }
 }
 
 function onChoose(i, qi, ci){
@@ -1528,110 +1540,10 @@ function onChoose(i, qi, ci){
   }
 }
 
-// ---- AI Tutor Mode (Socratic chat, scoped to the current question) ----
-let tutorMessages = [];
-let tutorSending = false;
-let tutorPanelOpen = false;
-
-function toggleTutorPanel(i, qi, q){
-  tutorPanelOpen = !tutorPanelOpen;
-  const btn = document.getElementById('tutorToggleBtn');
-  if(btn){
-    btn.textContent = tutorPanelOpen ? 'Hide tutor' : '🎓 Ask tutor';
-    btn.classList.toggle('open', tutorPanelOpen);
-  }
-  document.querySelector('.wrap').classList.toggle('wrap-wide', tutorPanelOpen);
-  if(!tutorPanelOpen){
-    document.getElementById('tutorPanelSlot').innerHTML = '';
-    return;
-  }
-  const isFresh = tutorMessages.length===0;
-  renderTutorPanel(i, qi, q);
-  if(isFresh) callTutorAPI(i, qi, q, true);
-}
-
-function renderTutorPanel(i, qi, q){
-  const lvl = LEVELS[i];
-  const isPreview = !tutorLicensed;
-  const slot = document.getElementById('tutorPanelSlot');
-  let html = `<div class="card tutor-card">
-    <div class="question-header">
-      <div class="scene-label" style="margin-bottom:0;">🎓 AI Tutor${isPreview ? ' · free preview' : ''}</div>
-      <button class="tutor-panel-close" id="tutorCloseBtn" title="Close">✕</button>
-    </div>
-    <div class="tutor-window" id="tutorWindow">`;
-  if(tutorMessages.length===0){
-    html += `<div class="tutor-msg tutor-system">Starting a Socratic session on this question\u2026 the tutor will open with a question in a moment.</div>`;
-  }
-  tutorMessages.forEach(m=>{
-    html += `<div class="tutor-msg ${m.role==='user'?'tutor-user':'tutor-assistant'}">${m.content.replace(/</g,'&lt;')}</div>`;
-  });
-  html += `</div>
-    <div class="tutor-input-row">
-      <input id="tutorInput" type="text" placeholder="Type your answer or question..." autocomplete="off" />
-      <button id="tutorSendBtn">Send</button>
-    </div>
-    <div id="tutorStatus" class="tutor-status"></div>
-  </div>`;
-  slot.innerHTML = html;
-  document.getElementById('tutorCloseBtn').addEventListener('click', ()=>toggleTutorPanel(i, qi, q));
-  document.getElementById('tutorSendBtn').addEventListener('click', ()=>sendTutorMessage(i, qi, q));
-  document.getElementById('tutorInput').addEventListener('keydown', (e)=>{ if(e.key==='Enter') sendTutorMessage(i, qi, q); });
-  const win = document.getElementById('tutorWindow');
-  win.scrollTop = win.scrollHeight;
-  setTutorBusy(tutorSending);
-}
-
-function setTutorBusy(busy){
-  const sendBtn = document.getElementById('tutorSendBtn');
-  const statusEl = document.getElementById('tutorStatus');
-  if(sendBtn) sendBtn.disabled = busy;
-  if(statusEl) statusEl.textContent = busy ? 'Tutor is thinking...' : '';
-}
-
-async function sendTutorMessage(i, qi, q){
-  const inputEl = document.getElementById('tutorInput');
-  const text = inputEl.value.trim();
-  if(!text || tutorSending) return;
-  inputEl.value = '';
-  tutorMessages.push({role:'user', content:text});
-  if(!tutorLicensed && i === TUTOR_PREVIEW_IDX && !tutorPreviewUsed){
-    tutorPreviewUsed = true;
-    saveJSON('courseGameTutorPreviewUsed', true);
-  }
-  renderTutorPanel(i, qi, q);
-  await callTutorAPI(i, qi, q, false);
-}
-
-async function callTutorAPI(i, qi, q, isKickoff){
-  const lvl = LEVELS[i];
-  tutorSending = true;
-  setTutorBusy(true);
-  try{
-    const res = await fetch('/api/tutor-chat', {
-      method:'POST',
-      headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({
-        levelTitle: lvl.title,
-        levelConcept: lvl.concept,
-        levelTheory: lvl.theory.replace(/<[^>]+>/g,' '),
-        questionPrompt: q.prompt.replace(/<[^>]+>/g,' '),
-        questionChoices: q.choices.map(c=>c.text),
-        messages: tutorMessages,
-        kickoff: isKickoff
-      })
-    });
-    const data = await res.json();
-    tutorMessages.push({role:'assistant', content: data.reply || data.message || "Sorry — I couldn't reach the tutor just now. Try again in a moment."});
-  }catch(e){
-    tutorMessages.push({role:'assistant', content:"Sorry — I couldn't reach the tutor just now. Try again in a moment."});
-  }
-  tutorSending = false;
-  renderTutorPanel(i, qi, q);
-}
-
 // ---- AI Tutor Mode, scoped to a single TicketPilot project task ----
-// Licensed Full Course + Tutor add-on only — project blocks already require
+// Tutor Mode lives only on project tasks now — quiz questions are multiple-
+// choice with an immediate reveal, so there's nothing for a tutor to add
+// there. Licensed Full Course + Tutor add-on only — project blocks already require
 // the Full Course tier, so this pill never shows for the Quiz Only tier, and
 // "Get feedback" (the actual evaluation) works identically with or without
 // the tutor add-on, so the $50/$100-without-tutor audience isn't blocked out
@@ -1683,9 +1595,10 @@ function renderProjTutorPanel(){
   if(!projTutorScope) return;
   const slot = document.getElementById('tutorSlot-'+projTutorScope.id);
   if(!slot) return;
+  const isTrialPreview = freeTrialMode && !tutorLicensed;
   let html = `<div class="card tutor-card" style="margin-top:10px;">
     <div class="question-header">
-      <div class="scene-label" style="margin-bottom:0;">🎓 AI Tutor — ${projTutorScope.title}</div>
+      <div class="scene-label" style="margin-bottom:0;">🎓 AI Tutor${isTrialPreview ? ' · free preview' : ''} — ${projTutorScope.title}</div>
       <button class="tutor-panel-close" id="projTutorCloseBtn" title="Close">✕</button>
     </div>
     <div class="tutor-window" id="projTutorWindow">`;
@@ -1725,6 +1638,10 @@ async function sendProjTutorMessage(){
   if(!text || projTutorSending) return;
   inputEl.value = '';
   projTutorMessages.push({role:'user', content:text});
+  if(freeTrialMode && !tutorLicensed && !tutorPreviewUsed){
+    tutorPreviewUsed = true;
+    saveJSON('courseGameTutorPreviewUsed', true);
+  }
   renderProjTutorPanel();
   await callProjTutorAPI(false);
 }
@@ -1813,6 +1730,7 @@ window.addEventListener('popstate', (e)=>{
     case 'hub': renderHub(true); break;
     case 'question': renderQuestion(state.i, state.qi, true); break;
     case 'projectDoc': renderProjectDoc(true); break;
+    case 'trialProjectPreview': renderTrialProjectPreview(true); break;
   }
 });
 
