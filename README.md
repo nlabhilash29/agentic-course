@@ -197,22 +197,37 @@ of the 7 Arc 6 standalone tasks needed the menu made explicit —
 concrete levers/options in `explain` (`architectureShape` already named
 its two options and needed no change).
 
-### AI Tutor Mode UX (inline, per-question)
+### AI Tutor Mode UX (project tasks only)
 
-Tutor Mode is no longer a separate screen. Every quiz question and every
-TicketPilot project task (all 30 free-text tasks, not just the quiz side)
-has its own "🎓 Ask tutor" pill that opens an inline chat scoped to that
-one question/task (fresh session each time; it gets the exact
-prompt/options, and is instructed to never reveal the correct answer).
-The pill only renders when `tutorLicensed` is true — project blocks
-already require the Full Course tier, so this never shows for Quiz Only,
-and "Get feedback" (the actual AI evaluation on every task) works
-identically with or without the Tutor add-on. That's the deliberate
-design: Tutor Mode is a guide for people who bought it, not a gate in
-front of seeing whether you got something right — quiz questions always
-reveal the correct choice + explanation on selection regardless of
-license, and project tasks always get AI feedback on "Get feedback"
-regardless of license.
+Tutor Mode lives only on the 30 TicketPilot project tasks (23 across
+Blocks 1-5 + 7 standalone Arc 6 tasks) — **not** on the 31 quiz
+questions. That was a deliberate call, not an oversight: the quiz is
+3-choice MCQ with an immediate reveal (right answer + explanation shown
+the instant you pick), so there's a very short window where a tutor
+could help and almost no cost to being wrong. The 30 project tasks are
+open-ended free text with no elimination shortcut, and the only other
+help available ("Get feedback") only shows up *after* you've already
+submitted — so a tutor to think out loud with *before* writing has real,
+distinct value there that it doesn't have on the quiz.
+
+Each project task has its own "🎓 Ask tutor" pill that opens an inline
+chat scoped to that one task (fresh session each time; it gets the
+task's own explain/prompt text). The pill only renders when
+`tutorLicensed` is true — project blocks already require the Full
+Course tier, so this never shows for Quiz Only — and "Get feedback"
+(the actual AI evaluation on every task) works identically with or
+without the Tutor add-on. Quiz questions always reveal the correct
+choice + explanation on selection regardless of license, independent of
+all of this.
+
+**Free-trial preview:** since free trial never reaches a real project
+block (those need Full Course + finishing a whole arc), the trial hub
+has a dedicated one-off preview screen (`renderTrialProjectPreview`)
+built on one real task (Block 1's "the one job it must never get wrong")
+so prospective buyers can sample a genuine Tutor Mode session before
+paying. It's a one-time session gated by the same `tutorPreviewUsed`
+flag the old quiz-level preview used; once spent, the pill disappears
+and a note points at the $50/yr add-on.
 
 ### Testing note
 
