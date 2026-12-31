@@ -149,6 +149,31 @@
   .tutor-input-row button:disabled{opacity:.6; cursor:default;}
   .tutor-status{font-size:12px; color:var(--muted); min-height:16px; margin-top:8px;}
 
+  /* ---- Inline per-question tutor panel ---- */
+  .wrap-wide{max-width:1180px;}
+  .question-layout{display:flex; align-items:flex-start; gap:18px;}
+  .question-main{flex:1; min-width:0;}
+  .tutor-side-panel{flex:0 0 380px; max-width:380px; position:sticky; top:16px;}
+  .tutor-side-panel .card{margin-bottom:0;}
+  .tutor-side-panel .tutor-window{max-height:340px;}
+  @media (max-width:900px){
+    .question-layout{flex-direction:column;}
+    .tutor-side-panel{flex:1 1 auto; max-width:100%; width:100%; position:static;}
+  }
+  .question-header{display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:6px;}
+  .ask-tutor-pill{background:var(--panel2); border:1px solid var(--accent); color:var(--accent); padding:8px 14px; border-radius:999px; font-weight:800; cursor:pointer; font-size:12.5px; font-family:inherit; white-space:nowrap;}
+  .ask-tutor-pill:hover{background:rgba(94,200,168,.12);}
+  .ask-tutor-pill.open{background:var(--accent); color:#06150f;}
+  .tutor-panel-close{background:none; border:none; color:var(--muted); cursor:pointer; font-size:17px; font-family:inherit; line-height:1; padding:2px 4px;}
+  .tutor-panel-close:hover{color:var(--text);}
+
+  /* ---- Static architecture diagram ---- */
+  .arch-diagram{display:flex; align-items:center; gap:8px; flex-wrap:wrap; background:var(--panel2); border:1px solid var(--border); border-radius:11px; padding:16px; margin:14px 0; font-size:12.3px;}
+  .arch-node{background:var(--bg); border:1px solid var(--border); border-radius:9px; padding:9px 12px; text-align:center; line-height:1.4;}
+  .arch-node.hub{border-color:var(--accent); color:var(--accent); font-weight:800;}
+  .arch-arrow{color:var(--muted); font-size:15px;}
+  .arch-tools{display:flex; flex-direction:column; gap:7px;}
+
   .task-explain{font-size:12.5px; color:var(--muted); line-height:1.55; margin-bottom:8px; font-style:italic;}
   .feedback-row{display:flex; align-items:center; gap:10px; margin:8px 0 14px;}
   .feedback-btn{background:var(--panel2); border:1px solid var(--accent); color:var(--accent); padding:7px 14px; border-radius:8px; font-weight:700; cursor:pointer; font-size:12px; font-family:inherit;}
@@ -392,6 +417,7 @@ AGENT (thought): Now I can summarize using the extracted text.
 },
 {arc:1, title:"Arm your agent — context/tool design", source:"Designing agent behavior",
  theory:`<p>Two related ideas here. <b>Tool design</b> is about giving an agent a small, well-scoped set of tools for the task at hand rather than everything it could possibly use \u2014 too many options hurts its ability to pick the right one. <b>MCP (Model Context Protocol)</b> is a standard way for an agent to discover and request exactly the tools/context it needs at a given moment, instead of having everything loaded all the time.</p>`,
+ diagram:"ticketpilotTools",
  questions:[
   {prompt:`<p>Your agent has access to 40 tools — send_email, delete_file, run_query, and more — all dumped into its context on every turn. It's started calling the wrong tool, or forgetting ones it has. What's the fix?</p>`,
    choices:[
@@ -1026,7 +1052,7 @@ function tutorAvailableForLevel(i){
 
 function startFreeTrial(){
   freeTrialMode = true;
-  renderLevelIntro(FREE_TRIAL_START_IDX);
+  renderQuestion(FREE_TRIAL_START_IDX, 0);
 }
 
 function renderFreeTrialHub(){
@@ -1060,7 +1086,7 @@ function renderFreeTrialHub(){
   </div>`;
   app.innerHTML = html;
   document.querySelectorAll('#app .level-grid .lvl-btn').forEach(btn=>{
-    btn.addEventListener('click', ()=>renderLevelIntro(parseInt(btn.dataset.i)));
+    btn.addEventListener('click', ()=>renderQuestion(parseInt(btn.dataset.i), 0));
   });
   document.getElementById('verifyBtn').addEventListener('click', verifyLicense);
   document.getElementById('licenseKeyInput').addEventListener('keydown', (e)=>{ if(e.key==='Enter') verifyLicense(); });
@@ -1222,6 +1248,7 @@ function renderHub(){
             <span class="project-tag">${tagText}</span>
             <div class="project-title">${block.title}</div>
             <div class="project-narrative">${block.narrative}</div>
+            ${block.id==='block1' ? ticketPilotToolsDiagramHTML() : ''}
             ${recap ? `<div class="project-recap"><b>Recap of Blocks 1\u20134:</b><br>${recap.replace(/</g,'&lt;').replace(/\n/g,'<br>')}</div>` : ''}`;
           block.tasks.forEach(t=>{
             const val = savedObj[t.key] || '';
@@ -1279,7 +1306,7 @@ function renderHub(){
   app.innerHTML = html;
 
   document.querySelectorAll('.lvl-btn').forEach(btn=>{
-    btn.addEventListener('click', ()=>renderLevelIntro(parseInt(btn.dataset.i)));
+    btn.addEventListener('click', ()=>renderQuestion(parseInt(btn.dataset.i), 0));
   });
   const projNavBtnEl = document.getElementById('projNavBtn');
   if(projNavBtnEl) projNavBtnEl.addEventListener('click', renderProjectDoc);
@@ -1369,66 +1396,74 @@ async function requestProjectFeedback(blockId, taskKey){
   if(btn) btn.disabled = false;
 }
 
-function tutorBadgeHTML(i){
-  const isPreview = !tutorLicensed;
-  return `<div class="tutor-badge">
-    <div class="tutor-badge-text">
-      <b>${isPreview ? '✨ Free Tutor Mode preview — available on this level only' : '🎓 AI Tutor Mode'}</b><br>
-      ${isPreview ? 'One free Socratic tutoring session, on us. After this, Tutor Mode is a $50/year add-on.' : 'Your tutor is ready whenever you want to work through this level out loud.'}
+function ticketPilotToolsDiagramHTML(){
+  return `<div class="arch-diagram">
+    <div class="arch-node">Incoming<br>ticket</div>
+    <div class="arch-arrow">→</div>
+    <div class="arch-node hub">TicketPilot<br>(agent loop)</div>
+    <div class="arch-arrow">→</div>
+    <div class="arch-tools">
+      <div class="arch-node">🔍 look_up_order</div>
+      <div class="arch-node">📄 search_docs</div>
+      <div class="arch-node">✉️ send_reply</div>
+      <div class="arch-node">🚩 escalate_to_human</div>
     </div>
-    <button class="tutor-open-btn" id="tutorOpenBtn">Try Tutor Mode →</button>
   </div>`;
-}
-
-function renderLevelIntro(i){
-  current = i;
-  currentLevelMissed = false;
-  const lvl = LEVELS[i];
-  const arcMeta = ARCS[lvl.arc];
-  const app = document.getElementById('app');
-  const qCount = lvl.questions.length;
-  const tutorHere = tutorAvailableForLevel(i);
-  const showTutorComingHint = freeTrialMode && !tutorLicensed && i === FREE_TRIAL_START_IDX && !tutorPreviewUsed;
-  app.innerHTML = `<div class="card">
-    <div class="scene-label">Level ${i+1} of ${LEVELS.length} · ${arcLabel(lvl.arc)} — ${arcMeta.name}</div>
-    <div class="source-tag">${lvl.source}</div>
-    <div style="font-size:19px; font-weight:700; margin-bottom:14px;">${lvl.title}</div>
-    <div class="theory-box">
-      <div class="theory-label">Quick theory</div>
-      ${lvl.theory}
-    </div>
-    ${tutorHere ? tutorBadgeHTML(i) : ''}
-    ${showTutorComingHint ? `<div class="tutor-hint">🎓 Free AI Tutor Mode preview unlocks on the next level.</div>` : ''}
-    <button class="begin-btn" id="beginBtn">Start ${qCount>1? qCount+' questions':'question'} →</button>
-  </div>`;
-  document.getElementById('beginBtn').addEventListener('click', ()=>renderQuestion(i,0));
-  if(tutorHere){
-    document.getElementById('tutorOpenBtn').addEventListener('click', ()=>openTutorChat(i));
-  }
 }
 
 function renderQuestion(i, qi){
   current = i;
+  if(qi===0) currentLevelMissed = false;
+  // Every question gets its own, fresh tutor scope — opening a different
+  // question starts a new Socratic session rather than carrying one over.
+  tutorPanelOpen = false;
+  tutorMessages = [];
   const lvl = LEVELS[i];
   const arcMeta = ARCS[lvl.arc];
   const q = lvl.questions[qi];
   const app = document.getElementById('app');
-  let html = `<div class="card">
+  const tutorHere = tutorAvailableForLevel(i);
+  const showTutorComingHint = freeTrialMode && !tutorLicensed && i === FREE_TRIAL_START_IDX && !tutorPreviewUsed && qi===0;
+  let main = `<div class="card">
     <div class="scene-label">Level ${i+1} of ${LEVELS.length} · ${arcLabel(lvl.arc)} — ${arcMeta.name}</div>
-    <div style="font-size:19px; font-weight:700; margin-bottom:6px;">${lvl.title}</div>`;
-  if(lvl.questions.length>1){
-    html += `<div class="q-progress">Question ${qi+1} of ${lvl.questions.length}</div>`;
+    ${qi===0 ? `<div class="source-tag">${lvl.source}</div>` : ''}
+    <div class="question-header">
+      <div style="font-size:19px; font-weight:700;">${lvl.title}</div>
+      ${tutorHere ? `<button class="ask-tutor-pill" id="tutorToggleBtn">🎓 Ask tutor</button>` : ''}
+    </div>`;
+  if(qi===0){
+    main += `<div class="theory-box">
+      <div class="theory-label">Quick theory</div>
+      ${lvl.theory}
+    </div>
+    ${lvl.diagram==='ticketpilotTools' ? ticketPilotToolsDiagramHTML() : ''}`;
   }
-  html += `<div class="story">${q.prompt}</div>
+  if(showTutorComingHint){
+    main += `<div class="tutor-hint">🎓 Free AI Tutor Mode preview unlocks on the next level.</div>`;
+  } else if(tutorHere && !tutorLicensed){
+    main += `<div class="tutor-hint">✨ Free Tutor Mode preview — available on this level only. After this it's a $50/year add-on.</div>`;
+  }
+  if(lvl.questions.length>1){
+    main += `<div class="q-progress">Question ${qi+1} of ${lvl.questions.length}</div>`;
+  }
+  main += `<div class="story">${q.prompt}</div>
     <div class="choices" id="choices">`;
   q.choices.forEach((c,ci)=>{
-    html += `<button class="choice" data-ci="${ci}"><span class="letter">${String.fromCharCode(65+ci)}</span>${c.text}</button>`;
+    main += `<button class="choice" data-ci="${ci}"><span class="letter">${String.fromCharCode(65+ci)}</span>${c.text}</button>`;
   });
-  html += `</div><div id="feedbackSlot"></div></div>`;
-  app.innerHTML = html;
+  main += `</div><div id="feedbackSlot"></div></div>`;
+
+  app.innerHTML = `<div class="question-layout">
+    <div class="question-main">${main}</div>
+    <div class="tutor-side-panel" id="tutorPanelSlot"></div>
+  </div>`;
+  document.querySelector('.wrap').classList.remove('wrap-wide');
   document.querySelectorAll('#choices button').forEach(btn=>{
     btn.addEventListener('click', ()=>onChoose(i, qi, parseInt(btn.dataset.ci)));
   });
+  if(tutorHere){
+    document.getElementById('tutorToggleBtn').addEventListener('click', ()=>toggleTutorPanel(i, qi, q));
+  }
 }
 
 function onChoose(i, qi, ci){
@@ -1473,7 +1508,7 @@ function onChoose(i, qi, ci){
   if(isLastQ){
     document.getElementById('mapBtn').addEventListener('click', ()=>maybeReview(()=> freeTrialMode ? renderFreeTrialHub() : renderHub()));
     const nextBtn = document.getElementById('nextBtn');
-    if(nextBtn){ nextBtn.addEventListener('click', ()=>maybeReview(()=>renderLevelIntro(i+1))); }
+    if(nextBtn){ nextBtn.addEventListener('click', ()=>maybeReview(()=>renderQuestion(i+1, 0))); }
     const unlockBtn = document.getElementById('unlockBtn');
     if(unlockBtn){ unlockBtn.addEventListener('click', ()=>maybeReview(renderFreeTrialHub)); }
   } else {
@@ -1481,25 +1516,40 @@ function onChoose(i, qi, ci){
   }
 }
 
-// ---- AI Tutor Mode (Socratic chat, scoped to one level) ----
+// ---- AI Tutor Mode (Socratic chat, scoped to the current question) ----
 let tutorMessages = [];
 let tutorSending = false;
+let tutorPanelOpen = false;
 
-function openTutorChat(i){
-  tutorMessages = [];
-  renderTutorChat(i, true);
+function toggleTutorPanel(i, qi, q){
+  tutorPanelOpen = !tutorPanelOpen;
+  const btn = document.getElementById('tutorToggleBtn');
+  if(btn){
+    btn.textContent = tutorPanelOpen ? 'Hide tutor' : '🎓 Ask tutor';
+    btn.classList.toggle('open', tutorPanelOpen);
+  }
+  document.querySelector('.wrap').classList.toggle('wrap-wide', tutorPanelOpen);
+  if(!tutorPanelOpen){
+    document.getElementById('tutorPanelSlot').innerHTML = '';
+    return;
+  }
+  const isFresh = tutorMessages.length===0;
+  renderTutorPanel(i, qi, q);
+  if(isFresh) callTutorAPI(i, qi, q, true);
 }
 
-function renderTutorChat(i, isFresh){
-  current = i;
+function renderTutorPanel(i, qi, q){
   const lvl = LEVELS[i];
   const isPreview = !tutorLicensed;
-  const app = document.getElementById('app');
+  const slot = document.getElementById('tutorPanelSlot');
   let html = `<div class="card tutor-card">
-    <div class="scene-label">🎓 AI Tutor Mode${isPreview ? ' · free preview' : ''} — ${lvl.title}</div>
+    <div class="question-header">
+      <div class="scene-label" style="margin-bottom:0;">🎓 AI Tutor${isPreview ? ' · free preview' : ''}</div>
+      <button class="tutor-panel-close" id="tutorCloseBtn" title="Close">✕</button>
+    </div>
     <div class="tutor-window" id="tutorWindow">`;
   if(tutorMessages.length===0){
-    html += `<div class="tutor-msg tutor-system">Starting a Socratic session on "${lvl.title}"\u2026 the tutor will open with a question in a moment.</div>`;
+    html += `<div class="tutor-msg tutor-system">Starting a Socratic session on this question\u2026 the tutor will open with a question in a moment.</div>`;
   }
   tutorMessages.forEach(m=>{
     html += `<div class="tutor-msg ${m.role==='user'?'tutor-user':'tutor-assistant'}">${m.content.replace(/</g,'&lt;')}</div>`;
@@ -1510,16 +1560,14 @@ function renderTutorChat(i, isFresh){
       <button id="tutorSendBtn">Send</button>
     </div>
     <div id="tutorStatus" class="tutor-status"></div>
-    <div class="btn-row"><button class="map-btn" id="tutorBackBtn">← Back to level</button></div>
   </div>`;
-  app.innerHTML = html;
-  document.getElementById('tutorBackBtn').addEventListener('click', ()=>renderLevelIntro(i));
-  document.getElementById('tutorSendBtn').addEventListener('click', ()=>sendTutorMessage(i));
-  document.getElementById('tutorInput').addEventListener('keydown', (e)=>{ if(e.key==='Enter') sendTutorMessage(i); });
+  slot.innerHTML = html;
+  document.getElementById('tutorCloseBtn').addEventListener('click', ()=>toggleTutorPanel(i, qi, q));
+  document.getElementById('tutorSendBtn').addEventListener('click', ()=>sendTutorMessage(i, qi, q));
+  document.getElementById('tutorInput').addEventListener('keydown', (e)=>{ if(e.key==='Enter') sendTutorMessage(i, qi, q); });
   const win = document.getElementById('tutorWindow');
   win.scrollTop = win.scrollHeight;
   setTutorBusy(tutorSending);
-  if(isFresh) callTutorAPI(i, true);
 }
 
 function setTutorBusy(busy){
@@ -1529,7 +1577,7 @@ function setTutorBusy(busy){
   if(statusEl) statusEl.textContent = busy ? 'Tutor is thinking...' : '';
 }
 
-async function sendTutorMessage(i){
+async function sendTutorMessage(i, qi, q){
   const inputEl = document.getElementById('tutorInput');
   const text = inputEl.value.trim();
   if(!text || tutorSending) return;
@@ -1539,11 +1587,11 @@ async function sendTutorMessage(i){
     tutorPreviewUsed = true;
     saveJSON('courseGameTutorPreviewUsed', true);
   }
-  renderTutorChat(i, false);
-  await callTutorAPI(i, false);
+  renderTutorPanel(i, qi, q);
+  await callTutorAPI(i, qi, q, false);
 }
 
-async function callTutorAPI(i, isKickoff){
+async function callTutorAPI(i, qi, q, isKickoff){
   const lvl = LEVELS[i];
   tutorSending = true;
   setTutorBusy(true);
@@ -1555,6 +1603,8 @@ async function callTutorAPI(i, isKickoff){
         levelTitle: lvl.title,
         levelConcept: lvl.concept,
         levelTheory: lvl.theory.replace(/<[^>]+>/g,' '),
+        questionPrompt: q.prompt.replace(/<[^>]+>/g,' '),
+        questionChoices: q.choices.map(c=>c.text),
         messages: tutorMessages,
         kickoff: isKickoff
       })
@@ -1565,7 +1615,7 @@ async function callTutorAPI(i, isKickoff){
     tutorMessages.push({role:'assistant', content:"Sorry — I couldn't reach the tutor just now. Try again in a moment."});
   }
   tutorSending = false;
-  renderTutorChat(i, false);
+  renderTutorPanel(i, qi, q);
 }
 
 function renderProjectDoc(){
