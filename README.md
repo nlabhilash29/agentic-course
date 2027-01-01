@@ -41,7 +41,7 @@ Payments — since that needs your own bank/tax details):
 - **From Zero to Agent — Full Course** — $100/year
   - Purchase URL: `https://abhinl.gumroad.com/l/aixlku`
   - Product ID: `hCgOdLejXYMR_-1WRZP-fw==`
-- **From Zero to Agent — AI Tutor Mode** (add-on, works with either plan) — $50/year
+- **From Zero to Agent — AI Tutor Mode** (add-on, Full Course only — Tutor Mode lives on project tasks, which Quiz Only doesn't include) — $50/year
   - Purchase URL: `https://abhinl.gumroad.com/l/dlsdum`
   - Product ID: `KCRAvz31DZlMyp47bbGeCQ==`
   - Fully wired in: `verify-license.js` checks this product and reports
