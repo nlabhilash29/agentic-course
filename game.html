@@ -93,16 +93,19 @@
   .paywall{max-width:640px;}
   .tier-grid{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px;}
   @media (max-width:520px){ .tier-grid{grid-template-columns:1fr;} }
-  .addon-banner{border:1px dashed var(--border); border-radius:12px; padding:14px 16px; margin-bottom:22px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; text-align:center; font-size:13px;}
-  .addon-banner .addon-text b{color:var(--accent2);}
-  .addon-banner .tier-buy{white-space:nowrap; padding:8px 14px;}
   .tier-card{background:var(--panel2); border:1px solid var(--border); border-radius:12px; padding:16px;}
   .tier-card.featured{border-color:var(--accent2);}
   .tier-name{font-size:13.5px; font-weight:800; margin-bottom:4px;}
   .tier-price{font-size:19px; font-weight:800; color:var(--accent2); margin-bottom:8px;}
   .tier-desc{font-size:12.5px; color:var(--muted); line-height:1.5; margin-bottom:14px; min-height:52px;}
+  .tier-desc .no-tutor{display:block; margin-top:6px; color:#8a95a1;}
   .tier-buy{display:block; text-align:center; background:var(--accent); color:#06150f; font-weight:800; font-size:13px; padding:10px 12px; border-radius:9px; text-decoration:none;}
   .tier-buy:hover{opacity:.9;}
+  .addon-inline{margin-top:14px; padding-top:14px; border-top:1px dashed var(--accent2);}
+  .addon-inline-label{font-size:11px; font-weight:800; letter-spacing:.04em; text-transform:uppercase; color:var(--accent2); margin-bottom:6px;}
+  .addon-inline-text{font-size:12.3px; color:var(--muted); line-height:1.5; margin-bottom:10px;}
+  .addon-buy{background:transparent; border:1px solid var(--accent2); color:var(--accent2);}
+  .addon-buy:hover{background:var(--accent2); color:#06150f; opacity:1;}
   .license-form{border-top:1px solid var(--border); padding-top:18px;}
   .license-form input{width:100%; box-sizing:border-box; background:var(--bg); border:1px solid var(--border); border-radius:9px; color:var(--text); font-family:inherit; font-size:13.5px; padding:10px 12px; margin-bottom:10px;}
   .license-form button{background:var(--panel2); border:1px solid var(--accent2); color:var(--accent2); padding:9px 16px; border-radius:9px; cursor:pointer; font-size:13px; font-weight:700; font-family:inherit;}
@@ -1013,7 +1016,7 @@ const FREE_TRIAL_IDXS = [FREE_TRIAL_START_IDX, FREE_TRIAL_START_IDX + 1];
 // for that one-time preview (the Block 1 opener: TicketPilot's one job it must
 // never get wrong). Picked for being foundational and approachable as a demo.
 const TRIAL_PROJECT_BLOCK_ID = "block1";
-const TRIAL_PROJECT_TASK_KEY = "mustNeverWrong";
+const TRIAL_PROJECT_TASK_KEY = "toolRestriction";
 let freeTrialMode = false;
 let tutorPreviewUsed = loadJSON('courseGameTutorPreviewUsed', false);
 
@@ -1022,7 +1025,7 @@ function pricingBlockHTML(){
       <div class="tier-card">
         <div class="tier-name">Quiz Only</div>
         <div class="tier-price">$50 / year</div>
-        <div class="tier-desc">All 31 levels, every arc. No hands-on project blocks.</div>
+        <div class="tier-desc">All 31 levels, every arc. No hands-on project blocks<span class="no-tutor">→ no AI Tutor Mode either — it only works on project tasks.</span></div>
         <a class="tier-buy" href="${GUMROAD_QUIZ_URL}" target="_blank" rel="noopener">Buy Quiz Only</a>
       </div>
       <div class="tier-card featured">
@@ -1030,11 +1033,12 @@ function pricingBlockHTML(){
         <div class="tier-price">$100 / year</div>
         <div class="tier-desc">All 31 levels + all 10 project blocks — build a real support-ticket agent end to end.</div>
         <a class="tier-buy" href="${GUMROAD_FULL_URL}" target="_blank" rel="noopener">Buy Full Course</a>
+        <div class="addon-inline">
+          <div class="addon-inline-label">Optional add-on for Full Course</div>
+          <div class="addon-inline-text"><b>AI Tutor Mode — $50/yr</b><br>A personal AI tutor on every one of the 30 project tasks — asks questions that make you reason and explain, never just lecturing, until it sticks.</div>
+          <a class="tier-buy addon-buy" href="${GUMROAD_TUTOR_URL}" target="_blank" rel="noopener">Add Tutor Mode</a>
+        </div>
       </div>
-    </div>
-    <div class="addon-banner">
-      <div class="addon-text"><b>+ AI Tutor Mode — $50/yr add-on</b><br>Only pairs with Full Course — Tutor Mode lives on the project tasks, and Quiz Only doesn't include those.<br><br>A personal AI tutor that takes you from wherever you're starting to real mastery — asking questions that make you reason and explain, never just lecturing, until it sticks.</div>
-      <a class="tier-buy" href="${GUMROAD_TUTOR_URL}" target="_blank" rel="noopener">Add Tutor Mode</a>
     </div>`;
 }
 
@@ -1096,9 +1100,8 @@ function renderTrialProjectPreview(fromPopState){
   const id = projTutorScopeId(block.id, task.key);
   app.innerHTML = `<div class="card">
     <div class="scene-label">🎓 Free Tutor Mode preview — one real TicketPilot project task</div>
-    <div class="project-narrative">${block.narrative}</div>
+    <div class="project-narrative">TicketPilot is the AI agent you'll build block by block across this course — it reads an incoming support ticket, searches the docs, drafts or sends a reply, and escalates anything it's unsure about to a human. It has four tools: ticket lookup, docs search, send-reply, and escalate.</div>
     <div class="project-task">${task.label}</div>
-    <div class="task-explain">${task.explain}</div>
     <div style="font-size:12.8px;color:#b7c1cd;margin-bottom:8px;">${task.prompt}</div>
     <textarea class="project-input" id="trialProjInput" placeholder="${task.placeholder}">${val}</textarea>
     <div class="feedback-row">
