@@ -998,7 +998,7 @@ function masteryDotsHTML(idx){
 // ---- License gating ----
 // TEMP TEST OVERRIDE — remove this block before going live again.
 // Forces full access so the project-block hand-holding UI can be checked without a real purchase.
-const TEMP_TEST_FULL_ACCESS = true;
+const TEMP_TEST_FULL_ACCESS = false;
 let licenseTier = TEMP_TEST_FULL_ACCESS ? 'full' : loadJSON('courseGameLicense', null); // null | 'quiz' | 'full'
 let tutorLicensed = TEMP_TEST_FULL_ACCESS ? true : loadJSON('courseGameTutorLicense', false);
 const GUMROAD_QUIZ_URL = "https://abhinl.gumroad.com/l/rgipzc";
