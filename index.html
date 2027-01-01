@@ -103,6 +103,12 @@
   .creator-emoji{font-size:28px; line-height:1;}
   .creator-box p{font-size:13.5px; color:var(--muted); line-height:1.65; margin:0;}
   .creator-box b{color:var(--text);}
+  .faq-list{margin-bottom:40px;}
+  .faq-item{border-bottom:1px solid var(--border); padding:18px 0;}
+  .faq-item:first-child{padding-top:0;}
+  .faq-item:last-child{border-bottom:none; padding-bottom:0;}
+  .faq-q{font-size:14.5px; font-weight:700; color:var(--text); margin-bottom:8px;}
+  .faq-a{font-size:13.3px; color:var(--muted); line-height:1.65;}
 </style>
 </head>
 <body>
@@ -277,6 +283,27 @@
   <div class="creator-box">
     <div class="creator-emoji">👋</div>
     <p>Built by <b>Abhilash N L</b>, Senior Staff Product Manager for AI Agents at Freshworks, where he owns the security/trust layer and evaluation pipeline for an enterprise agent platform used across IT, Finance, HR, and Legal. Before that, he built the evaluation system behind HackerRank's AI Fluency Score and launched a GenAI recruitment assistant from 0→1. He's also built a hybrid RAG support-triage agent of his own (ChromaDB + BM25 + Claude) — the real-world version of the TicketPilot project you'll build in this course.</p>
+  </div>
+
+  <h2>Fair questions</h2>
+  <div class="section-sub">The honest answers to what most people are actually wondering.</div>
+  <div class="faq-list">
+    <div class="faq-item">
+      <div class="faq-q">There's plenty about AI agents for free already — why pay?</div>
+      <div class="faq-a">There is, and some of it is genuinely good. What it usually can't do is notice when you've just nodded along. Here you commit to an answer before you see if you were right, you build one real system (TicketPilot) block by block instead of watching someone else build theirs, and the spaced-review system brings back stuff you've half-forgotten before you get too comfortable with it.</div>
+    </div>
+    <div class="faq-item">
+      <div class="faq-q">Do I need a coding or ML background?</div>
+      <div class="faq-a">No. Every level is a scenario and a question, and every TicketPilot project task is written reasoning — design calls and tradeoffs, not code to write or debug. If you already code, you'll recognize some of the concepts faster, but it's not a prerequisite anywhere in the course.</div>
+    </div>
+    <div class="faq-item">
+      <div class="faq-q">Won't this be out of date in a few months, given how fast AI moves?</div>
+      <div class="faq-a">Some of it will — which inference engine is fastest this quarter, say. That's why the course is built around the tradeoffs and judgment calls that don't move nearly as fast (tool design, evaluation discipline, when to add a second agent) rather than today's specific model or tool names.</div>
+    </div>
+    <div class="faq-item">
+      <div class="faq-q">What if I'm not sure it's for me?</div>
+      <div class="faq-a">Try before you buy — two real levels plus a hands-on TicketPilot project task with a live AI Tutor Mode session, free, no purchase needed. You can see the full curriculum above without even signing up.</div>
+    </div>
   </div>
 
   <div class="start-course-wrap">
